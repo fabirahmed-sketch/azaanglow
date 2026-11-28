@@ -687,7 +687,7 @@ const heartSvg = (on, cls) => `<svg class="${cls} ${on ? 'text-leaf-700' : 'text
 function renderCats() {
   const tile = (href, attrs, name, vis, border, badgeCls, badge) => `
   <a href="${href}" ${attrs} class="group text-center shrink-0 snap-start w-[22%] sm:w-[14%] md:w-[11%] lg:w-[9%]">
-    <div class="mx-auto aspect-square w-full max-w-[64px] sm:max-w-[72px] rounded-full overflow-hidden ${border} bg-leaf-50 transition group-hover:shadow-lg group-hover:-translate-y-1 group-hover:border-leaf-600">${vis}</div>
+    <div class="mx-auto aspect-square w-full max-w-[64px] sm:max-w-[72px] rounded-full overflow-hidden ${border} bg-leaf-50 transition group-hover:shadow-lg group-hover:-translate-y-1">${vis}</div>
     <p class="mt-1.5 font-display font-bold text-[11px] sm:text-xs leading-tight">${name}</p>
     <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold ${badgeCls}">${badge}</span>
   </a>`;
@@ -698,15 +698,15 @@ function renderCats() {
   const items = [];
   DEPTS.forEach((d) => {
     const dp = deptProds(d);
-    if (d.soon && dp.length) items.push([d.name, tile('#catproducts', `data-cat="${esc(d.name)}"`, d.name, ovr(d.name, IMG[dp[0].id] && IMG[dp[0].id] !== NO_IMG ? imgV(IMG[dp[0].id], d.name) : icoV(d.icon)), 'border-[3px] border-leaf-500', 'bg-leaf-500 text-ink', dp.length + ' products')]);
+    if (d.soon && dp.length) items.push([d.name, tile('#catproducts', `data-cat="${esc(d.name)}"`, d.name, ovr(d.name, IMG[dp[0].id] && IMG[dp[0].id] !== NO_IMG ? imgV(IMG[dp[0].id], d.name) : icoV(d.icon)), '', 'bg-leaf-500 text-ink', dp.length + ' products')]);
     else items.push([d.name, tile(d.soon ? '#' : '#haircare', d.soon ? `data-soon="${d.name}"` : '', d.name, ovr(d.name, d.img ? imgV(d.img, d.name) : icoV(d.icon)),
-      d.soon ? 'border border-black/10' : 'border-[3px] border-leaf-500',
+      d.soon ? 'border border-black/10' : '',
       d.soon ? 'bg-black/5 text-black/55' : 'bg-leaf-500 text-ink', d.soon ? 'Coming soon' : (PRODUCTS.filter((p) => (p.cats || [p.cat]).some((c) => BASE_SUB_CATS.includes(c))).length || PRODUCTS.length) + ' products')]);
   });
   // এডমিন প্যানেল থেকে যে প্রোডাক্ট যে ক্যাটাগরিতে রাখা হয়েছে সেই অনুযায়ী আইকন তৈরি হয়; প্রোডাক্ট না থাকলে আইকন দেখায় না
   const names = [...new Set([...BASE_SUB_CATS, ...PRODUCTS.flatMap((p) => p.cats || [p.cat])])].filter((n) => !DEPTS.some((d) => d.name === n));
   names.map((n) => [n, PRODUCTS.filter((p) => (p.cats || [p.cat]).includes(n))]).filter(([, l]) => l.length)
-    .forEach(([n, l]) => items.push([n, tile('#haircare', `data-cat="${esc(n)}"`, esc(n), ovr(n, imgV(IMG[l[0].id] || IMG[SUB_CAT_FALLBACK_IMG[n]] || '', esc(n))), 'border-[3px] border-leaf-500', 'bg-leaf-500 text-ink', l.length + ' products')]));
+    .forEach(([n, l]) => items.push([n, tile('#haircare', `data-cat="${esc(n)}"`, esc(n), ovr(n, imgV(IMG[l[0].id] || IMG[SUB_CAT_FALLBACK_IMG[n]] || '', esc(n))), '', 'bg-leaf-500 text-ink', l.length + ' products')]));
   // সিরিয়াল ও লুকানো: এডমিনের "ক্যাটাগরি ও ব্র্যান্ড সাজান" ট্যাব অনুযায়ী
   const pos = (n) => { const i = CAT_CFG.findIndex((x) => x.name === n); return i < 0 ? 1e6 : i; };
   const hid = (n) => CAT_CFG.some((x) => x.name === n && x.hidden);
