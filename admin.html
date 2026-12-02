@@ -111,7 +111,7 @@ async function compress50(input) {
   if (src.size <= IMG_MAX && /^image\/(jpeg|png|webp)$/.test(src.type)) return src;   // আগে থেকেই ছোট হলে অরিজিনালই থাকবে
   const url = URL.createObjectURL(src);
   try {
-    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = async () => { try { const bm = await createImageBitmap(src); bm.naturalWidth = bm.width; bm.naturalHeight = bm.height; ok(bm); } catch (e) { no(new Error('ছবি পড়া যায়নি')); } }; i.src = url; });
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('ছবি পড়া যায়নি')); i.src = url; });
     const W = im.naturalWidth, H = im.naturalHeight; let best = null, lastW = 0;
     for (const m of [1200, 1000, 850, 720, 600, 500, 420, 360, 300]) {       // আগে বড় মাপে সর্বোচ্চ কোয়ালিটি খোঁজা হয়, না মিললে মাপ কমে
       const k = Math.min(1, m / Math.max(W, H)), w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k));
@@ -685,6 +685,69 @@ let impMode = 'add', impUpdate = false, impPlan = null;
 const clean = o => JSON.parse(JSON.stringify(o));
 const impKey = s => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 const impDocId = id => { const s = String(id).trim().replace(/\//g, '-'); return /^\d+$/.test(s) ? 'p' + s : s; };
+
+/* ---------- 🧹 Cloudinary পরিষ্কার: সাইটে যে ছবি আর ব্যবহার হচ্ছে না সেগুলো মোছে (আগে স্ক্যান, তারপর নিশ্চিত করে মোছা) ---------- */
+let CLN = { busy: false, stop: false, keepOrders: true, scan: null, msg: '', done: 0 };
+function clnCard() {
+  const c = CLN, sc = c.scan, mb = n => (n / 1048576).toFixed(1);
+  return `<div class="mb-3 p-3 rounded-xl border-2 border-[#d9534f]/50 bg-[#fdf3f2]"><p class="font-semibold">🧹 Cloudinary পরিষ্কার (সাইটে যে ছবি ব্যবহার হয় না সেগুলো মোছা)</p>
+  <p class="text-xs text-black/60 mt-1">প্রথমে "স্ক্যান" চাপুন, কিছুই মোছা হবে না। প্রোডাক্ট, ব্যানার, ব্র্যান্ড লোগো, রিভিউ, সেটিংস ও (টিক থাকলে) পুরনো অর্ডারে যেসব ছবি আছে সেগুলো রেখে বাকি সব দেখাবে। আপনি যাচাই করে "মুছুন" চাপলে তবেই মুছবে। মোছা ছবি ফেরানো যায় না।</p>
+  <label class="flex items-center gap-2 text-xs mt-2"><input type="checkbox" data-cln="keepOrders" ${c.keepOrders ? 'checked' : ''}> পুরনো অর্ডারে থাকা ছবিও রাখুন (অর্ডারের ছবি ঠিক থাকবে)</label>
+  <div class="flex flex-wrap gap-2 mt-2"><button class="btn2" data-act="clnscan" ${c.busy ? 'disabled' : ''}>🔍 স্ক্যান করুন</button>${sc && sc.unused.length && !c.busy ? `<button class="btn2 red" data-act="clnkill">🗑 ${bn(sc.unused.length)}টি অব্যবহৃত ছবি মুছুন</button>` : ''}${c.busy ? '<button class="btn2" data-act="clnstop">⏹ থামান</button>' : ''}</div>
+  <p class="text-xs mt-2 ${/❌/.test(c.msg) ? 'red' : ''}">${esc(c.msg)}</p>
+  ${sc ? `<div class="text-xs mt-2 space-y-0.5"><p>মোট ছবি: <b>${bn(sc.total)}</b> (${bn(mb(sc.bytes))} MB)</p><p>সাইটে ব্যবহৃত (রাখা হবে): <b>${bn(sc.used)}</b></p><p>অব্যবহৃত (মোছা যাবে): <b>${bn(sc.unused.length)}</b> (${bn(mb(sc.unusedBytes))} MB)</p>${sc.recent ? `<p>নতুন আপলোড (১৫ মিনিটের মধ্যে, বাদ থাকবে): ${bn(sc.recent)}</p>` : ''}</div>
+  ${sc.unused.length ? `<p class="text-xs font-semibold mt-2">অব্যবহৃত ছবির নমুনা (মোছার আগে চোখ বুলিয়ে নিন):</p><div class="flex flex-wrap gap-1 mt-1">${sc.unused.slice(0, 16).map(x => `<img src="https://res.cloudinary.com/${CLD.cloud}/image/upload/w_80,h_80,c_fill/${encodeURI(x.id)}" loading="lazy" class="w-14 h-14 object-cover rounded border" title="${esc(x.id)}">`).join('')}</div>` : ''}` : ''}</div>`;
+}
+const clnDraw = () => { if (tab === 'products') render(); };
+async function clnApi(body) {
+  const tk = await auth.currentUser.getIdToken();
+  const res = await fetch('/api/cld-clean', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify(body) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || !j.ok) throw new Error(j.error || ('HTTP ' + res.status + (res.status === 404 ? ' (api/cld-clean.js ডিপ্লয় হয়নি?)' : '')));
+  return j;
+}
+async function clnScan() {
+  if (CLN.busy) return;
+  if (!firstLoad.products || !D.products.length) return toast('আগে প্রোডাক্ট লোড হতে দিন (কয়েক সেকেন্ড অপেক্ষা করে আবার চাপুন)');
+  CLN.busy = true; CLN.stop = false; CLN.scan = null; CLN.msg = '⏳ সাইটের ব্যবহৃত ছবির তালিকা বানানো হচ্ছে…'; clnDraw();
+  try {
+    const big = JSON.stringify([D.products, D.banners, D.reviews, D.settings, D.promos, CLN.keepOrders ? D.orders : []]);
+    const all = []; let cursor = null, pg = 0;
+    do {
+      CLN.msg = '⏳ Cloudinary-র ছবির তালিকা আনা হচ্ছে… (' + bn(all.length) + 'টি)'; clnDraw();
+      const j = await clnApi({ action: 'list', cursor }); all.push(...j.items); cursor = j.next; pg++;
+    } while (cursor && pg < 40 && !CLN.stop);
+    if (CLN.stop) { CLN.msg = 'থামানো হয়েছে'; return; }
+    const unused = [], sc = { total: all.length, bytes: 0, used: 0, unused, unusedBytes: 0, recent: 0 };
+    all.forEach(x => {
+      sc.bytes += x.bytes;
+      if (x.recent) { sc.recent++; sc.used++; return; }
+      if (big.includes(x.id)) sc.used++; else { unused.push(x); sc.unusedBytes += x.bytes; }
+    });
+    CLN.scan = sc;
+    CLN.msg = sc.used === 0 ? '⚠ সাইটে কোনো Cloudinary ছবি পাওয়া যায়নি। যদি আপনার প্রোডাক্টে Cloudinary ছবি থাকার কথা, তবে মুছবেন না, কিছু ভুল আছে।' : '✅ স্ক্যান শেষ। কিছুই মোছা হয়নি।';
+  } catch (e) { CLN.msg = '❌ ' + (e.message || e); } finally { CLN.busy = false; clnDraw(); }
+}
+async function clnKill() {
+  const sc = CLN.scan; if (!sc || !sc.unused.length || CLN.busy) return;
+  if (sc.used === 0) return toast('সাইটে কোনো ব্যবহৃত ছবি পাওয়া যায়নি, নিরাপত্তার জন্য মোছা বন্ধ');
+  if (!firstLoad.products || !D.products.length) return toast('প্রোডাক্ট লোড হয়নি');
+  if (!confirm(bn(sc.unused.length) + 'টি ছবি Cloudinary থেকে পুরোপুরি মোছা হবে (ফেরানো যাবে না)। যে ছবি সাইটে ব্যবহৃত, সেগুলো থাকবে। চালিয়ে যাবেন?')) return;
+  if ((prompt('নিশ্চিত করতে ইংরেজিতে DELETE লিখুন') || '').trim() !== 'DELETE') return toast('বাতিল করা হলো');
+  CLN.busy = true; CLN.stop = false; CLN.done = 0; clnDraw();
+  const ids = sc.unused.map(x => x.id); let fail = 0, err = '';
+  try {
+    for (let i = 0; i < ids.length && !CLN.stop; i += 100) {
+      try { const j = await clnApi({ action: 'delete', confirm: 'DELETE', ids: ids.slice(i, i + 100) }); CLN.done += j.deleted; }
+      catch (e) { fail += Math.min(100, ids.length - i); err = e.message; if (/অনুমতি|টোকেন|সেট করা নেই|ডিপ্লয়/.test(err)) break; }
+      CLN.msg = '🗑 মোছা হচ্ছে… ' + bn(CLN.done) + '/' + bn(ids.length); clnDraw();
+    }
+    CLN.msg = '✅ ' + bn(CLN.done) + 'টি ছবি মোছা হয়েছে' + (fail ? ` · ❌ ${bn(fail)}টি হয়নি: ${err}` : '') + (CLN.stop ? ' · থামানো হয়েছে' : '');
+    CLN.scan = null;
+  } finally { CLN.busy = false; clnDraw(); }
+}
+document.addEventListener('change', e => { const k = e.target && e.target.dataset && e.target.dataset.cln; if (k === 'keepOrders') { CLN.keepOrders = e.target.checked; CLN.scan = null; } });
+
 function vImport() {
   return `<div class="card p-4 mb-3 text-sm"><p class="font-semibold">📥 JSON ফাইল দিয়ে প্রোডাক্ট যোগ / বাদ দিন</p>
   <p class="text-xs text-black/60 mt-1">ফাইল বেছে নিলে আগে প্রিভিউ দেখাবে, আপনি "চালু করুন" চাপলে তবেই কাজ হবে। ফাইলে ক্যাটাগরি অনুযায়ী প্রোডাক্ট সাজানো থাকলে প্রতিটি প্রোডাক্ট নিজে থেকে সেই ক্যাটাগরিতে (ও ফিচারড ক্যাটাগরিতে) বসে যাবে। ছবি ছাড়া প্রোডাক্টও ইমপোর্ট হয়।</p>
@@ -692,6 +755,7 @@ function vImport() {
     <select class="inp !w-auto" data-in="impmode"><option value="add" ${impMode === 'add' ? 'selected' : ''}>➕ যোগ করুন (JSON এর প্রোডাক্ট সাইটে যোগ হবে)</option><option value="remove" ${impMode === 'remove' ? 'selected' : ''}>➖ বাদ দিন (JSON এ থাকা প্রোডাক্ট ডিলিট হবে)</option></select>
     ${impMode === 'add' ? `<label class="flex items-center gap-2"><input type="checkbox" data-in="impupd" ${impUpdate ? 'checked' : ''}> আগে থেকে থাকলে আপডেট করুন (না চাপলে বাদ যাবে)</label>` : ''}
   </div>
+  ${clnCard()}
   <div class="mb-3 p-3 rounded-xl border-2 border-[#8dc63f] bg-[#f4f7ee]"><p class="font-semibold">📦 নতুন ক্যাটালগ ইমপোর্ট (ছবিসহ) — সবচেয়ে সহজ</p><p class="text-xs text-black/60 mt-1">ক্যাটালগ ফাইল (catalog-import.zip) আর ছবির ফোল্ডার/জিপ দিলেই সব প্রোডাক্ট ছবিসহ বসে যাবে।</p><button class="btn mt-2" data-act="ciopen">📦 ক্যাটালগ ইমপোর্ট খুলুন</button></div>
   <div class="flex flex-wrap gap-3 mt-3 items-center"><input type="file" accept=".json,application/json" data-in="seed"><button class="btn2" data-act="impsample">⬇ নমুনা JSON নামান</button><button class="btn2" data-act="lgfetch">🌐 ladyglamour থেকে সরাসরি আনুন (মোবাইলে)</button></div>
   <details class="mt-3 text-xs text-black/70"><summary class="cursor-pointer font-semibold">যে যে ফরম্যাট চলবে</summary>
@@ -877,7 +941,7 @@ function vSyncBar() {
   return `<div class="card p-4 mb-3 text-sm"><p class="font-semibold">⚡ সাইটের ক্যাটালগ (রিড কমানোর ব্যবস্থা)</p>
   <p class="text-xs text-black/60 mt-1">প্রোডাক্ট বদলালে সাইটের জন্য হালকা তালিকা নিজে থেকে তৈরি হয়, তাই ভিজিটরের রিড অনেক কম লাগে। সাধারণত কিছু করতে হবে না।</p>
   <p id="syncStat" class="text-xs font-semibold mt-2">${esc(syncMsg || 'অপেক্ষা করছে…')}</p>
-  <div class="flex flex-wrap gap-2 mt-2"><button class="btn2" data-act="syncnow">🔄 এখনই আপডেট করুন</button>${heavy ? `<button class="btn2" data-act="migimgs">☁ পুরনো ${bn(heavy)}টি প্রোডাক্টের ছবি Cloudinary-তে সরান</button>` : ''}${ext ? `<button class="btn2" data-act="migext">🌐 অন্য সাইটের ${bn(ext)}টি প্রোডাক্টের ছবি ImageKit-এ আনুন (টেলিগ্রামে ছবি পাঠাতে দরকার)</button>` : ''}</div>${vNoCld()}</div>`;
+  <div class="flex flex-wrap gap-2 mt-2"><button class="btn2" data-act="syncnow">🔄 এখনই আপডেট করুন</button>${heavy ? `<button class="btn2" data-act="migimgs">☁ পুরনো ${bn(heavy)}টি প্রোডাক্টের ছবি Cloudinary-তে সরান</button>` : ''}${ext ? `<button class="btn2" data-act="migext">🌐 অন্য সাইটের ${bn(ext)}টি প্রোডাক্টের ছবি ImageKit-এ আনুন (টেলিগ্রামে ছবি পাঠাতে দরকার)</button><button class="btn2" data-act="migdomcld">☁ শুধু একটা সাইটের (যেমন KC) ছবি Cloudinary-তে আনুন</button>` : ''}</div>${vNoCld()}</div>`;
 }
 // যেসব প্রোডাক্টের ছবি Cloudinary-তে নেই, ক্যাটাগরি অনুযায়ী সাজানো (এখান থেকেই এডিট করা যায়)
 function noCldStatus(p) {
@@ -1040,6 +1104,42 @@ async function lgFetchAll() {
   if (!all.length) return toast('কোনো প্রোডাক্ট পাওয়া যায়নি');
   toast(bn(all.length) + 'টি প্রোডাক্ট এসেছে ✅ — প্রিভিউ দেখুন', 5000);
   impStart(new File([JSON.stringify(all)], 'ladyglamour-live.json', { type: 'application/json' }));
+}
+
+/* ছবি Cloudinary-তে আনা, শুধু একটা নির্দিষ্ট সাইটের (ডোমেইন) ছবি। যেমন kcbazar এর লিংকের ছবি; ladyglamour বা অন্য কিছু ছোঁয়া হয় না। */
+async function migDomCld() {
+  const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+  const cnt = {}; D.products.forEach(p => (p.images || []).forEach(x => { if (isExt(x)) { const h = host(x); if (h) cnt[h] = (cnt[h] || 0) + 1; } }));
+  const list = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
+  if (!list.length) return toast('অন্য সাইটের কোনো ছবি নেই ✅');
+  const dom = (prompt('কোন সাইটের ছবি Cloudinary-তে আনবেন? ডোমেইন (বা তার অংশ) লিখুন।\n\nসাইটে পাওয়া গেছে:\n' + list.slice(0, 12).map(([h, n]) => h + '  (' + n + 'টি ছবি)').join('\n'), list.find(([h]) => !/ladyglamour/i.test(h))?.[0] || '') || '').trim().toLowerCase();
+  if (!dom) return;
+  const todo = D.products.filter(p => (p.images || []).some(x => isExt(x) && host(x).includes(dom)));
+  if (!todo.length) return toast('"' + dom + '" এর কোনো ছবি পাওয়া যায়নি');
+  const total = todo.reduce((a, p) => a + p.images.filter(x => isExt(x) && host(x).includes(dom)).length, 0);
+  if (!confirm('"' + dom + '" এর ' + bn(total) + 'টি ছবি (' + bn(todo.length) + 'টি প্রোডাক্ট) Cloudinary-তে আনা হবে। বাকি সাইটের ছবি ছোঁয়া হবে না। পেজ বন্ধ করবেন না। শুরু করবেন?')) return;
+  const tk = await auth.currentUser.getIdToken();
+  const post = async b => { const res = await fetch('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify(b) }); const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || 'HTTP ' + res.status); return j; };
+  const toCld = async src => {
+    let blob;
+    try { blob = await (await fetch((await post({ url: src, fetchOnly: true })).data)).blob(); }   // সার্ভার দিয়ে নামানো
+    catch (e1) { try { const r = await fetch(src); if (!r.ok) throw new Error('HTTP ' + r.status); blob = await r.blob(); } catch (e2) { throw new Error('নামানো যায়নি (' + (e1.message || e1) + ')'); } }
+    return await uploadCld(blob);
+  };
+  let ok = 0, fail = 0, err = '', n = 0, idx = 0;
+  async function worker() {
+    while (idx < todo.length) {
+      const p = todo[idx++]; const imgs = []; let changed = false;
+      for (const src of p.images) {
+        if (!(isExt(src) && host(src).includes(dom))) { imgs.push(src); continue; }
+        try { imgs.push(await toCld(src)); ok++; changed = true; } catch (e) { fail++; err = e.message; imgs.push(src); }
+      }
+      if (changed) { try { await updateDoc(doc(db, 'products', p.id), { images: imgs }); } catch (e) { err = e.code || e.message; } }
+      toast('Cloudinary-তে আনা হচ্ছে… ' + bn(++n) + '/' + bn(todo.length));
+    }
+  }
+  await Promise.all([worker(), worker(), worker()]);
+  toast(bn(ok) + 'টি ছবি Cloudinary-তে এসেছে ✅' + (fail ? ` · ${bn(fail)}টি আনা যায়নি (${err})` : ''), 8000);
 }
 async function migrateExternal() {
   const todo = D.products.filter(p => (p.images || []).some(isExt));
@@ -1214,16 +1314,16 @@ async function ciPush(blob, sha) {
 }
 function ciImg(im) {
   if (!CI.shaUrl) { CI.shaUrl = new Map(); try { JSON.parse(localStorage.getItem('ci_sha_v1') || '[]').forEach(([k, v]) => CI.shaUrl.set(k, v)); } catch (e) {} }
-  const key = im.sha || ('f:' + im.file); const hit = CI.shaUrl.get(key); if (hit && typeof hit === 'string') return Promise.resolve(hit);
+  const hit = CI.shaUrl.get(im.sha); if (hit && typeof hit === 'string') return Promise.resolve(hit);
   if (hit) return hit;
   const pr = (async () => {
     const f = CI.img.get(im.file); if (!f) throw new Error('ফাইল নেই');
-    const url = await ciPush(await f.get(), key);
-    CI.shaUrl.set(key, url); CI.st.up++; if (CI.st.up % 25 === 0) ciSave();
+    const url = await ciPush(await f.get(), im.sha);
+    CI.shaUrl.set(im.sha, url); CI.st.up++; if (CI.st.up % 25 === 0) ciSave();
     return url;
   })();
-  CI.shaUrl.set(key, pr);
-  pr.catch(() => { if (CI.shaUrl.get(key) === pr) CI.shaUrl.delete(key); });
+  CI.shaUrl.set(im.sha, pr);
+  pr.catch(() => { if (CI.shaUrl.get(im.sha) === pr) CI.shaUrl.delete(im.sha); });
   return pr;
 }
 
@@ -1247,7 +1347,7 @@ async function ciRun() {
           if (CI.stop) break;
           if (!CI.img.has(im.file)) { CI.st.imgFail++; continue; }
           try { urls.push(await ciImg(im)); CI.st.consec = 0; }
-          catch (e) { CI.st.imgFail++; if (!/ছবি পড়া|৪০KB|ফাইল নেই/.test(e.message || '')) CI.st.consec++; CI.st.err = e.message || String(e); CI.log.push(it.name + ' → ' + CI.st.err); if (!/ছবি পড়া|৪০KB|ফাইল নেই/.test(CI.st.err) && CI.st.consec >= 10) { CI.stop = true; CI.st.stopMsg = 'পরপর অনেকগুলো ছবি আপলোড হয়নি (' + CI.st.err + ') — ইন্টারনেট/ImageKit চেক করে আবার চালান'; } }
+          catch (e) { CI.st.imgFail++; CI.st.consec++; CI.st.err = e.message || String(e); CI.log.push(it.name + ' → ' + CI.st.err); if (CI.st.consec >= 10) { CI.stop = true; CI.st.stopMsg = 'পরপর অনেকগুলো ছবি আপলোড হয়নি (' + CI.st.err + ') — ইন্টারনেট/ImageKit চেক করে আবার চালান'; } }
         }
         if (CI.stop && urls.length < it.imgs.length) continue;   // অর্ধেক ছবি নিয়ে লিখব না; পরের বার আবার হবে
         if (it.imgs.length && !urls.length) CI.st.noImg++;
@@ -1267,7 +1367,7 @@ async function ciRun() {
     }
   };
   ciDraw();
-  await worker();   // একবারে ১টি করে (ফোনের মেমরির জন্য)
+  await Promise.all([worker(), worker(), worker(), worker()]);
   ciSave(); window.onbeforeunload = null; try { await wl?.release(); } catch (e) {}
   CI.running = false; catRun = false; CI.st.end = Date.now(); CI.plan = null; ciDraw(); await ciSleep(3000); ciPlan(); ciDraw();
   toast(CI.stop ? 'থামানো হয়েছে — আবার চালালে বাকিটা হবে' : '✅ ইমপোর্ট শেষ', 6000);
@@ -1541,6 +1641,8 @@ const A = {
   syncnow: () => { if (!firstLoad.products) return toast('ডাটা লোড হচ্ছে, একটু পরে চেষ্টা করুন'); syncCatalog(true); },
   migimgs: migrateImages,
   migext: migrateExternal,
+  migdomcld: migDomCld,
+  clnscan: clnScan, clnkill: clnKill, clnstop: () => { CLN.stop = true; },
   lgfetch: lgFetchAll,
   ciopen: ciOpen,
   cigo: ciRun,
