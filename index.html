@@ -175,6 +175,26 @@ src="https://www.facebook.com/tr?id=2030629185007983&ev=PageView&noscript=1"
   </nav>
 </aside>
 
+<!-- ================= VIEW ALL (সব ক্যাটাগরি / ব্র্যান্ড) ================= -->
+<div id="dirOverlay" class="hidden fixed inset-0 z-[90] bg-white overflow-y-auto overscroll-contain" role="dialog" aria-modal="true" aria-labelledby="dirTitle">
+  <div class="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-black/10">
+    <div class="max-w-7xl mx-auto px-4 pt-3 pb-2 flex items-center gap-3">
+      <button type="button" data-dirclose class="w-10 h-10 rounded-full bg-black/5 hover:bg-leaf-100 grid place-items-center shrink-0" aria-label="Back"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+      <div class="min-w-0"><h2 id="dirTitle" class="font-display font-extrabold text-lg sm:text-xl leading-tight">All Brands</h2><p id="dirSub" class="text-xs text-black/50"></p></div>
+    </div>
+    <div class="max-w-7xl mx-auto px-4 pb-3">
+      <div class="relative">
+        <svg class="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-black/40 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
+        <input id="dirSearch" type="search" autocomplete="off" placeholder="Type a brand name" class="w-full rounded-xl border-2 border-leaf-500 bg-white pl-10 pr-4 py-2.5 text-base outline-none focus:border-leaf-600">
+      </div>
+    </div>
+  </div>
+  <div class="max-w-7xl mx-auto px-4 py-5 pb-16">
+    <div id="dirGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-6"></div>
+    <p id="dirEmpty" class="hidden text-center text-black/50 py-16">কিছু পাওয়া যায়নি</p>
+  </div>
+</div>
+
 <!-- ================= SHOP VIEW ================= -->
 <main id="home">
 
@@ -623,8 +643,18 @@ const BRANDS = [
   { name: 'Dr. Althea', aliases: ['dr. althea', 'dr althea'], logo: '' }
 ];
 const brandKey = (t) => String(t || '').toLowerCase();
-const canonBrand = (t) => { const k = brandKey(t).trim(); const b = BRANDS.find((x) => x.name.toLowerCase() === k || x.aliases.includes(k)); return b ? b.name : ''; };
-const detectBrand = (name) => { const k = ' ' + brandKey(name).replace(/[^a-z0-9]+/g, ' ') + ' '; const b = BRANDS.find((x) => x.aliases.some((a) => k.includes(' ' + a + ' ') || (a.length > 3 && k.includes(a)))); return b ? b.name : ''; };
+/* ব্র্যান্ড চেনা: & = and, ' বাদ, বড়-ছোট হাত, ফাঁকা/চিহ্ন যাই থাকুক (Dot & Key = Dot and Key = Dot&Key = DOT-KEY) */
+const brandNorm = (t) => ' ' + brandKey(t).replace(/&/g, ' and ').replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/ +/g, ' ') + ' ';
+const _brandTermCache = new WeakMap();
+function brandTerms(b) {
+  let r = _brandTermCache.get(b); if (r) return r;
+  const set = new Set();
+  [b.name, ...(b.aliases || [])].forEach((t) => { const k = brandNorm(t); set.add(k); set.add(k.replace(/ and /g, ' ')); });
+  r = [...set].filter((k) => k.trim()).map((a) => { const t = a.trim(); return { a, t, c: t.replace(/ /g, ''), multi: t.includes(' ') }; });
+  _brandTermCache.set(b, r); return r;
+}
+const canonBrand = (t) => { const kc = brandNorm(t).replace(/ /g, ''); if (!kc) return ''; const b = BRANDS.find((x) => brandTerms(x).some((m) => m.c === kc)); return b ? b.name : ''; };
+const detectBrand = (name) => { const k = brandNorm(name), kc = k.replace(/ /g, ''); const b = BRANDS.find((x) => brandTerms(x).some((m) => k.includes(m.a) || (m.t.length > 3 && k.includes(m.t)) || (m.multi && kc.includes(m.c)))); return b ? b.name : ''; };
 let activeBrand = '';
 const BRANDS_BUILTIN = BRANDS.map((b) => ({ ...b }));
 function applyBrandCfg(cfg) {   // এডমিনের ব্র্যান্ড তালিকা (সিরিয়াল, লোগো, লুকানো, নতুন ব্র্যান্ড)
@@ -684,13 +714,16 @@ document.querySelectorAll('[data-count]').forEach((el) => { el.textContent = PRO
 const heartSvg = (on, cls) => `<svg class="${cls} ${on ? 'text-leaf-700' : 'text-gray-400'}" viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-7-4.500-9.500-9A5.500 5.500 0 0 1 12 6a5.500 5.500 0 0 1 9.500 6c-2.500 4.500-9.500 9-9.500 9Z"/></svg>`;
 
 /* ---------- Categories ---------- */
+const DIR_CAT_LIMIT = 10, DIR_BRAND_LIMIT = 8;
+let CAT_DIR_LIST = [], dirKind = '', dirPushed = false;
 function renderCats() {
-  const tile = (href, attrs, name, vis, border, badgeCls, badge) => `
+  const rec = [];
+  const tile = (href, attrs, name, vis, border, badgeCls, badge) => (rec.push({ attrs, vis, badge }), `
   <a href="${href}" ${attrs} class="group text-center shrink-0 snap-start w-[22%] sm:w-[14%] md:w-[11%] lg:w-[9%]">
     <div class="mx-auto aspect-square w-full max-w-[64px] sm:max-w-[72px] rounded-full overflow-hidden ${border} bg-leaf-50 transition group-hover:shadow-lg group-hover:-translate-y-1">${vis}</div>
     <p class="mt-1.5 font-display font-bold text-[11px] sm:text-xs leading-tight">${name}</p>
     <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold ${badgeCls}">${badge}</span>
-  </a>`;
+  </a>`);
   const imgV = (src, name) => `<img src="${cdn(src, 450)}" alt="${name}" loading="lazy" class="w-full h-full object-cover transition duration-500 group-hover:scale-110">`;
   const icoV = (ic) => `<div class="w-full h-full grid place-items-center text-leaf-700"><svg class="w-1/2 h-1/2" fill="none" stroke="currentColor" stroke-width="1.3" viewBox="0 0 24 24">${ic}</svg></div>`;
   const ovr = (n, vis) => { const c = CAT_CFG.find((x) => x.name === n); return c && c.icon ? imgV(c.icon, esc(n)) : vis; };   // এডমিন যে আইকন দিয়েছে সেটাই আগে
@@ -710,23 +743,114 @@ function renderCats() {
   // সিরিয়াল ও লুকানো: এডমিনের "ক্যাটাগরি ও ব্র্যান্ড সাজান" ট্যাব অনুযায়ী
   const pos = (n) => { const i = CAT_CFG.findIndex((x) => x.name === n); return i < 0 ? 1e6 : i; };
   const hid = (n) => CAT_CFG.some((x) => x.name === n && x.hidden);
-  $('#categoryGrid').innerHTML = items.map((it, i) => [it, i]).filter(([it]) => !hid(it[0])).sort((a, b) => pos(a[0][0]) - pos(b[0][0]) || a[1] - b[1]).map(([it]) => it[1]).join('');
+  const ordered = items.map((it, i) => [it, i]).filter(([it]) => !hid(it[0])).sort((a, b) => pos(a[0][0]) - pos(b[0][0]) || a[1] - b[1]);
+  CAT_DIR_LIST = ordered.map(([it, i]) => ({ name: it[0], vis: rec[i].vis, badge: rec[i].badge, kind: /data-cat=/.test(rec[i].attrs) ? 'cat' : /data-soon=/.test(rec[i].attrs) ? 'soon' : 'link' }));
+  const shownCats = ordered.slice(0, DIR_CAT_LIMIT);
+  const catMore = ordered.length > shownCats.length ? `
+  <button type="button" data-dir="categories" class="group text-center shrink-0 snap-start w-[22%] sm:w-[14%] md:w-[11%] lg:w-[9%]" aria-label="View all categories">
+    <div class="mx-auto aspect-square w-full max-w-[64px] sm:max-w-[72px] rounded-full border-2 border-leaf-500 bg-leaf-100 grid place-items-center text-ink transition group-hover:shadow-lg group-hover:-translate-y-1 group-hover:bg-leaf-500"><svg class="w-1/2 h-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></div>
+    <p class="mt-1.5 font-display font-bold text-[11px] sm:text-xs leading-tight">View all</p>
+    <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-black/5 text-black/55">${ordered.length} categories</span>
+  </button>` : '';
+  $('#categoryGrid').innerHTML = shownCats.map(([it]) => it[1]).join('') + catMore;
+  refreshDir();
 }
 renderCats();
 PRODUCTS.forEach((p) => { if (!p.brand) p.brand = detectBrand(p.name); });
 function renderBrands() {
   const vis = BRANDS.filter((b) => !b.hidden);
   document.getElementById('brands').classList.toggle('hidden', !vis.length);
-  $('#brandGrid').innerHTML = vis.map((b) => {
+  const shownB = vis.slice(0, DIR_BRAND_LIMIT);
+  const brandMore = vis.length > shownB.length ? `<button type="button" data-dir="brands" class="group bg-white rounded-xl border border-leaf-500 p-3 text-center transition hover:shadow-lg hover:-translate-y-1" aria-label="View all brands">
+      <div class="h-28 sm:h-32 md:h-36 grid place-items-center"><span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-leaf-500 bg-leaf-100 grid place-items-center text-ink transition group-hover:bg-leaf-500"><svg class="w-1/2 h-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div>
+      <p class="mt-2 font-display font-bold text-sm sm:text-base">View all</p>
+      <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-black/5 text-black/55">${vis.length} brands</span>
+    </button>` : '';
+  $('#brandGrid').innerHTML = shownB.map((b) => {
     const n = PRODUCTS.filter((p) => p.brand === b.name).length, on = activeBrand === b.name;
     return `<button type="button" data-brand="${esc(b.name)}" class="group bg-white rounded-xl border ${on ? 'border-leaf-600 ring-2 ring-leaf-500' : 'border-black/10'} p-3 text-center transition hover:shadow-lg hover:-translate-y-1 hover:border-leaf-500" aria-label="${esc(b.name)} products">
       <div class="h-28 sm:h-32 md:h-36 grid place-items-center overflow-hidden rounded-lg bg-white">${b.logo ? `<img src="${esc(cdn(b.logo, 300))}" alt="${esc(b.name)} logo" loading="lazy" class="max-h-full max-w-full object-contain">` : `<span class="font-display font-extrabold text-lg text-leaf-700">${esc(b.name)}</span>`}</div>
       <p class="mt-2 font-display font-bold text-sm sm:text-base">${esc(b.name)}</p>
       <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${n ? 'bg-leaf-500 text-ink' : 'bg-black/5 text-black/55'}">${n ? n + (n === 1 ? ' product' : ' products') : 'Coming soon'}</span>
     </button>`;
-  }).join('');
+  }).join('') + brandMore;
+  refreshDir();
 }
 renderBrands();
+
+/* ---------- View all: সব ক্যাটাগরি / ব্র্যান্ড বড় স্ক্রিনে (/categories, /brands) ---------- */
+const dirIsPath = () => /^\/(brands|categories)\/?$/.test(location.pathname);
+function dirItems() {
+  if (dirKind === 'brands') {
+    return BRANDS.filter((b) => !b.hidden).map((b, i) => ({ b, i, n: PRODUCTS.filter((p) => p.brand === b.name).length }))
+      .sort((x, y) => (y.n > 0) - (x.n > 0) || y.n - x.n || x.i - y.i)
+      .map(({ b, n }) => ({
+        attr: `data-dirbrand="${esc(b.name)}"`, name: b.name, muted: !n,
+        sub: n ? n + (n === 1 ? ' product' : ' products') : 'Coming soon',
+        vis: b.logo ? `<img src="${esc(cdn(b.logo, 300))}" alt="${esc(b.name)} logo" loading="lazy" class="w-full h-full object-contain p-3 bg-white">` : `<span class="font-display font-extrabold text-4xl text-leaf-700">${esc((b.name || '?').charAt(0).toUpperCase())}</span>`
+      }));
+  }
+  return CAT_DIR_LIST.map((c) => ({ attr: `data-dircat="${esc(c.name)}" data-dirkind="${c.kind}"`, name: c.name, muted: c.kind === 'soon', sub: c.badge, vis: c.vis }));
+}
+function drawDir() {
+  const q = ($('#dirSearch').value || '').trim().toLowerCase();
+  const all = dirItems(), list = q ? all.filter((it) => String(it.name).toLowerCase().includes(q)) : all;
+  const unit = dirKind === 'brands' ? ['brand', 'brands'] : ['category', 'categories'];
+  $('#dirSub').textContent = list.length + ' ' + (list.length === 1 ? unit[0] : unit[1]);
+  $('#dirGrid').innerHTML = list.map((it) => `<button type="button" ${it.attr} class="group text-center min-w-0">
+    <div class="mx-auto aspect-square w-full max-w-[150px] rounded-full overflow-hidden border border-black/10 bg-leaf-50 grid place-items-center transition group-hover:shadow-lg group-hover:-translate-y-1">${it.vis}</div>
+    <p class="mt-2 font-display font-bold text-sm sm:text-base leading-tight break-words">${esc(it.name)}</p>
+    <p class="text-xs sm:text-sm ${it.muted ? 'text-black/40' : 'text-black/55'}">${it.sub}</p>
+  </button>`).join('');
+  $('#dirEmpty').classList.toggle('hidden', list.length > 0);
+}
+function refreshDir() { if (!$('#dirOverlay').classList.contains('hidden')) drawDir(); }
+function openDir(kind, fromRoute) {
+  if (kind !== 'brands' && kind !== 'categories') return;
+  dirKind = kind;
+  $('#dirTitle').textContent = kind === 'brands' ? 'All Brands' : 'All Categories';
+  const inp = $('#dirSearch'); inp.value = ''; inp.placeholder = kind === 'brands' ? 'Type a brand name' : 'Type a category name';
+  drawDir();
+  const ov = $('#dirOverlay'); ov.classList.remove('hidden'); ov.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+  try {
+    if (!fromRoute && !isCheckout() && location.pathname !== '/' + kind) { history.pushState(null, '', '/' + kind + location.search); dirPushed = true; }
+    routeDone = location.pathname + location.hash;
+  } catch (e) {}
+}
+function hideDirUI() {
+  const ov = $('#dirOverlay'); if (ov.classList.contains('hidden')) return false;
+  ov.classList.add('hidden');
+  if ($('#cartOverlay').classList.contains('hidden') && $('#qvOverlay').classList.contains('hidden')) document.body.style.overflow = '';
+  return true;
+}
+function closeDir(noBack) {
+  if (!hideDirUI()) return;
+  try {
+    if (dirIsPath()) {
+      if (dirPushed && noBack !== true) { dirPushed = false; history.back(); }
+      else { dirPushed = false; history.replaceState(null, '', statePath() + location.search); routeDone = ''; }
+    }
+  } catch (e) {}
+}
+function dirPick(type, name) {
+  hideDirUI(); dirPushed = false;
+  if (type === 'brand') { activeBrand = name; activeCat = 'All'; showWish = false; }
+  else if (type === 'cat') { activeCat = name; activeBrand = ''; showWish = false; }
+  try { if (dirIsPath()) history.replaceState(null, '', statePath() + location.search); else if (type !== 'home') setUrl(statePath()); } catch (e) {}
+  routeDone = location.pathname + location.hash;
+  if (type !== 'home') { renderBrands(); renderChips(); renderProducts(); }
+  setTimeout(() => { const os = $('#otherSec'); (type === 'cat' && os && !os.classList.contains('hidden') ? os : $('#haircare')).scrollIntoView({ behavior: 'smooth' }); }, 80);
+}
+$('#dirOverlay').addEventListener('click', (e) => {
+  if (e.target.closest('[data-dirclose]')) return closeDir();
+  const b = e.target.closest('[data-dirbrand]');
+  if (b) { const n = b.dataset.dirbrand; return PRODUCTS.some((p) => p.brand === n) ? dirPick('brand', n) : toast(n + ' products are coming soon!'); }
+  const c = e.target.closest('[data-dircat]');
+  if (c) { const k = c.dataset.dirkind, n = c.dataset.dircat; if (k === 'cat') return dirPick('cat', n); if (k === 'soon') return toast('No ' + n + ' products yet.'); return dirPick('home'); }
+});
+$('#dirSearch').addEventListener('input', drawDir);
+document.addEventListener('click', (e) => { const d = e.target.closest('[data-dir]'); if (d) openDir(d.dataset.dir); });
 
 /* ---------- Product cards ---------- */
 function productCard(p) {
@@ -1019,15 +1143,34 @@ const fbTrack = (ev, params, opts) => { try { window.azStat(ev, params); } catch
 let fbCheckoutSent = false;
 const fbContents = (lines) => lines.map((l) => ({ id: String(l.p.id), quantity: l.qty, item_price: l.unit.offer }));
 
+let qvPushed = false; const baseTitle = document.title;
 function openQuick(id) {
   try { const p = byId(id); if (p) fbTrack('ViewContent', { content_ids: [String(p.id)], content_name: p.name, content_type: 'product', content_category: p.cat || '', value: p.offer, currency: 'BDT' }); } catch (e) {}
   qvId = id; qvQty = 1; qvShade = ''; qvVariant = ''; qvImg = -1; renderQuick();
   $('#qvOverlay').classList.remove('hidden');
   document.body.style.overflow = 'hidden';
+  try {   // প্রোডাক্টের নিজস্ব লিংক: /product/ID-নাম
+    const p0 = byId(id);
+    if (p0 && !isCheckout()) {
+      const cur = parseRoute();
+      if (!(cur && cur.t === 'product' && parseInt(cur.v, 10) === id)) { history.pushState(null, '', pPath(p0) + location.search); qvPushed = true; }
+      routeDone = location.pathname + location.hash;
+      document.title = p0.name + ' | ' + baseTitle;
+    }
+  } catch (e) {}
 }
-function closeQuick() {
+function closeQuick(noBack) {
+  const wasOpen = !$('#qvOverlay').classList.contains('hidden');
   $('#qvOverlay').classList.add('hidden');
   if ($('#cartOverlay').classList.contains('hidden')) document.body.style.overflow = '';
+  if (!wasOpen) return;
+  document.title = baseTitle;
+  try {
+    if (/^\/product\//.test(location.pathname)) {
+      if (qvPushed && noBack !== true) { qvPushed = false; history.back(); }
+      else { qvPushed = false; history.replaceState(null, '', statePath() + location.search); routeDone = ''; }
+    }
+  } catch (e) {}
 }
 
 /* ---------- Cart ---------- */
@@ -1296,7 +1439,7 @@ function buildOrderText(o, lim) {
 const tgClean = (t) => String(t).replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D\u20E3]/gu, '').replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/ {2,}/g, ' ').trim();
 const telegramReady = () => !!(TELEGRAM.botToken && TELEGRAM.chatId);
 // পণ্যের ছবির পূর্ণ লিংক (টেলিগ্রাম/অর্ডারে পাঠানোর জন্য); data: ছবি বাদ
-const imgUrl = (id) => { const u = IMG[id]; if (!u || String(u).startsWith('data:')) return ''; try { return new URL(u, location.href).href; } catch (e) { return ''; } };
+const imgUrl = (id) => { const u = IMG[id]; if (!u || String(u).startsWith('data:')) return ''; try { return new URL(u, location.origin + '/').href; } catch (e) { return ''; } };
 // ছবির উৎস: পূর্ণ লিংক অথবা data: ছবি (data: ছবি সরাসরি ফাইল হিসেবে আপলোড হয়)
 const imgSrc = (id) => { const u = IMG[id]; if (!u || u === NO_IMG) return ''; if (String(u).startsWith('data:')) return u.length < 6000000 ? u : ''; return imgUrl(id); };
 // টেলিগ্রামের ক্যাপশন সীমা ১০২৪ অক্ষর: বেশি হলে পণ্যের নাম ছোট করে এক বার্তাতেই আঁটানো হয়
@@ -1482,7 +1625,7 @@ function renderSuccess(o, demo) {
 document.addEventListener('click', (e) => {
   const va = e.target.closest('[data-viewall]');
   if (va) {
-    activeCat = va.dataset.viewall; showWish = false; activeBrand = ''; renderBrands(); renderChips(); renderProducts();
+    activeCat = va.dataset.viewall; showWish = false; activeBrand = ''; renderBrands(); renderChips(); renderProducts(); setUrl(statePath());
     return void setTimeout(() => document.getElementById('otherSec').scrollIntoView({ behavior: 'smooth' }), 60);
   }
   if (e.target.closest('[data-othermore]')) {
@@ -1498,6 +1641,7 @@ document.addEventListener('click', (e) => {
       activeCat = nm; showWish = false; activeBrand = ''; renderBrands(); renderChips(); renderProducts();
       const os = document.getElementById('otherSec');
       if (isCheckout()) location.hash = '#haircare';
+      setUrl(statePath());
       return void setTimeout(() => (os.classList.contains('hidden') ? document.getElementById('haircare') : os).scrollIntoView({ behavior: 'smooth' }), 60);
     }
     toast('No ' + soon.dataset.soon + ' products yet.');
@@ -1531,7 +1675,7 @@ document.addEventListener('click', (e) => {
     if (hasVariants(p) && !qvVariant) return toast('আগে সাইজ / ml বেছে নিন 📏');
     if (hasShades(p) && !qvShade) return toast('আগে একটি শেড বেছে নিন 🎨');
     const U = unitOf(p, qvVariant);
-    const msg = ['আসসালামু আলাইকুম, আমি Azaan ওয়েবসাইট থেকে এই প্রোডাক্টটি অর্ডার করতে চাই:', '', 'প্রোডাক্ট: ' + p.name, qvVariant ? 'সাইজ / ml: ' + qvVariant : '', qvShade ? 'শেড: ' + qvShade : '', 'পরিমাণ: ' + qvQty, 'দাম: ' + taka(U.offer) + ' × ' + qvQty + ' = ' + taka(U.offer * qvQty), 'লিংক: ' + location.origin + location.pathname + '#p=' + p.id].filter((x, i) => x !== '' || i === 1).join('\n');
+    const msg = ['আসসালামু আলাইকুম, আমি Azaan ওয়েবসাইট থেকে এই প্রোডাক্টটি অর্ডার করতে চাই:', '', 'প্রোডাক্ট: ' + p.name, qvVariant ? 'সাইজ / ml: ' + qvVariant : '', qvShade ? 'শেড: ' + qvShade : '', 'পরিমাণ: ' + qvQty, 'দাম: ' + taka(U.offer) + ' × ' + qvQty + ' = ' + taka(U.offer * qvQty), 'লিংক: ' + location.origin + pPath(p)].filter((x, i) => x !== '' || i === 1).join('\n');
     try { fbTrack('Contact', { content_name: p.name }); } catch (er) {}
     window.open('https://wa.me/' + SHOP.whatsapp + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
     return;
@@ -1544,8 +1688,8 @@ document.addEventListener('click', (e) => {
     if (hasVariants(byId(qvId)) && !qvVariant) return toast('আগে সাইজ / ml বেছে নিন 📏');
     if (hasShades(byId(qvId)) && !qvShade) return toast('আগে একটি শেড বেছে নিন 🎨');
     addToCart(qvId, qvQty, qvShade, qvVariant);
-    if (e.target.closest('[data-qvbuy]')) { closeQuick(); closeCart(); location.hash = '#checkout'; return; }
-    closeQuick(); return openCart();
+    if (e.target.closest('[data-qvbuy]')) { closeQuick(true); closeCart(); location.hash = '#checkout'; return; }
+    closeQuick(true); return openCart();
   }
 
   if (e.target.closest('#floatCart')) return openCart();
@@ -1562,16 +1706,16 @@ document.addEventListener('click', (e) => {
     const bn_ = brandBtn.dataset.brand;
     if (!PRODUCTS.some((p) => p.brand === bn_)) return toast(bn_ + ' products are coming soon!');
     activeBrand = bn_; activeCat = 'All'; showWish = false;
-    renderBrands(); renderChips(); renderProducts();
+    renderBrands(); renderChips(); renderProducts(); setUrl(statePath());
     return void document.getElementById('haircare').scrollIntoView({ behavior: 'smooth' });
   }
-  if (e.target.closest('[data-clearbrand]')) { activeBrand = ''; renderBrands(); renderChips(); return renderProducts(); }
+  if (e.target.closest('[data-clearbrand]')) { activeBrand = ''; renderBrands(); renderChips(); renderProducts(); return setUrl(statePath()); }
 
   const chip = e.target.closest('[data-chip]');
   if (chip) {
     if (chip.dataset.chip === '__wish') { showWish = !showWish; }
     else { showWish = false; activeCat = chip.dataset.chip; activeBrand = ''; renderBrands(); }
-    renderChips(); renderProducts();
+    renderChips(); renderProducts(); setUrl(statePath());
   }
 });
 
@@ -1582,7 +1726,7 @@ $('#menuBtn').addEventListener('click', openMenu);
 $('#menuClose').addEventListener('click', closeMenu);
 $('#mobileOverlay').addEventListener('click', closeMenu);
 document.querySelectorAll('.mobile-link').forEach((a) => a.addEventListener('click', closeMenu));
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSearch(); closeCart(); closeMenu(); closeQuick(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSearch(); closeCart(); closeMenu(); closeQuick(); closeDir(); } });
 
 $('#wishBtn').addEventListener('click', () => {
   if (!wish.size) return toast('Your wishlist is empty. Tap ♥ on a product!');
@@ -1772,29 +1916,72 @@ function renderMenuCats() {
   if (!names.length) return;
   const dn = document.querySelector('header nav[aria-label="Main"] a[href="#bestsellers"]'), mn = document.querySelector('#mobileMenu nav a[href="#bestsellers"]');
   names.forEach((n) => {
-    const h = '#cat=' + encodeURIComponent(n);
+    const h = '/category/' + encodeURIComponent(n);
     if (dn) dn.insertAdjacentHTML('beforebegin', `<a href="${h}" data-soon="${esc(n)}" data-dyn-menu class="hover:text-leaf-700">${esc(n)}</a>`);
     if (mn) mn.insertAdjacentHTML('beforebegin', `<a href="${h}" data-soon="${esc(n)}" data-dyn-menu class="mobile-link py-4 border-b border-black/10">${esc(n)}</a>`);
   });
 }
-let hashCatDone = '';
-function applyHashCat(force) {
-  const m = /^#cat=(.+)$/.exec(location.hash); if (!m) return;
-  let nm = m[1]; try { nm = decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) {}
-  const real = allCatNames().find((c) => c.toLowerCase() === nm.toLowerCase()); if (!real) return;
-  if (!force && hashCatDone === location.hash) return;
-  hashCatDone = location.hash;
-  activeCat = real; showWish = false; activeBrand = ''; renderBrands(); renderChips(); renderProducts();
+let routeDone = '';
+const slugOf = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+function pPath(p) { const sl = slugOf(p.name); return '/product/' + p.id + (sl ? '-' + sl : ''); }
+function statePath() {
+  if (showWish) return '/';
+  if (activeBrand) return '/brand/' + encodeURIComponent(activeBrand);
+  if (activeCat && activeCat !== 'All') return '/category/' + encodeURIComponent(activeCat);
+  return '/';
+}
+function setUrl(path) {
+  try { if (location.pathname !== path) history.pushState(null, '', path + location.search); } catch (e) {}
+  routeDone = location.pathname + location.hash;
+}
+function parseRoute() {
+  let m = /^\/(brands|categories)\/?$/.exec(location.pathname);
+  if (m) return { t: 'dir', v: m[1] };
+  m = /^\/(product|category|brand)\/([^\/?#]+)/.exec(location.pathname);
+  if (m) { let v = m[2]; try { v = decodeURIComponent(v); } catch (e) {} return { t: m[1], v }; }
+  m = /^#(p|cat|brand)=(.+)$/.exec(location.hash);          // পুরনো #-লিংকও চলবে
+  if (m) { let v = m[2]; try { v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (e) {} return { t: m[1] === 'p' ? 'product' : m[1] === 'cat' ? 'category' : 'brand', v, legacy: true }; }
+  return null;
+}
+function applyRoute(force) {
+  if (isCheckout()) return;
+  const r = parseRoute();
+  if (!r) {
+    closeQuick(); hideDirUI();
+    if (location.hash === '' && (activeCat !== 'All' || activeBrand || showWish)) {   // Back চাপলে হোমে ফেরা
+      activeCat = 'All'; activeBrand = ''; showWish = false; routeDone = '';
+      renderBrands(); renderChips(); renderProducts();
+    }
+    return;
+  }
+  const key = location.pathname + location.hash;
+  if (!force && routeDone === key) return;
+  if (r.t === 'dir') { closeQuick(); dirPushed = false; openDir(r.v, true); routeDone = location.pathname + location.hash; return; }
+  if (r.t === 'product') {
+    hideDirUI();
+    const m = /^(\d+)/.exec(r.v), p = m && byId(+m[1]); if (!p) return;
+    if (r.legacy) { try { history.replaceState(null, '', pPath(p) + location.search); } catch (e) {} }
+    routeDone = location.pathname + location.hash; openQuick(p.id); return;
+  }
+  closeQuick(); hideDirUI();
+  let same = false;
+  if (r.t === 'category') {
+    const real = allCatNames().find((c) => c.toLowerCase() === r.v.toLowerCase()); if (!real) return;
+    same = activeCat === real && !activeBrand && !showWish; activeCat = real; activeBrand = '';
+  } else {
+    const hit = PRODUCTS.find((p) => p.brand && p.brand.toLowerCase() === r.v.toLowerCase()); if (!hit) return;
+    same = activeBrand === hit.brand && !showWish; activeBrand = hit.brand; activeCat = 'All';
+  }
+  showWish = false;
+  if (r.legacy) { try { history.replaceState(null, '', statePath() + location.search); } catch (e) {} }
+  routeDone = location.pathname + location.hash;
+  if (same && !force) return;
+  renderBrands(); renderChips(); renderProducts();
+  if (same) return;
   setTimeout(() => { const os = document.getElementById('otherSec'); (os && !os.classList.contains('hidden') ? os : document.getElementById('haircare')).scrollIntoView({ behavior: 'smooth' }); }, 120);
 }
-let hashProdDone = '';
-function applyHashProd(force) {
-  const m = /^#p=(\d+)$/.exec(location.hash); if (!m) return;
-  const p = byId(+m[1]); if (!p) return;
-  if (!force && hashProdDone === location.hash) return;
-  hashProdDone = location.hash; openQuick(p.id);
-}
-window.addEventListener('hashchange', () => { applyHashCat(true); applyHashProd(true); });
+window.addEventListener('popstate', () => applyRoute(true));
+window.addEventListener('hashchange', () => applyRoute(true));
 renderMenuCats();
 
 window.azApplyProducts = (docs, force) => {
@@ -1818,7 +2005,7 @@ window.azApplyProducts = (docs, force) => {
   document.querySelectorAll('[data-maxdisc]').forEach((el) => { el.textContent = mx; });
   document.querySelectorAll('[data-count]').forEach((el) => { el.textContent = list.length; });
   renderCats(); renderBrands(); renderChips(); renderProducts(); renderCart(); renderCheckout();
-  renderMenuCats(); applyHashCat(); applyHashProd();
+  renderMenuCats(); applyRoute();
 };
 window.azApplySettings = (st) => {
   applyHero(st.heroImgs);
@@ -1896,7 +2083,7 @@ window.azApplyBanners = (arr) => {
   g.addEventListener('click', (e) => {
     const a = e.target.closest('[data-cat]'); if (!a) return;
     e.preventDefault(); activeCat = a.dataset.cat; showWish = false; activeBrand = ''; renderBrands();
-    renderChips(); renderProducts();
+    renderChips(); renderProducts(); setUrl(statePath());
     const os = document.getElementById('otherSec');
     (a.getAttribute('href') === '#catproducts' && !os.classList.contains('hidden') ? os : document.getElementById('haircare')).scrollIntoView({ behavior: 'smooth' });
   });
@@ -1974,13 +2161,14 @@ window.addEventListener('DOMContentLoaded', updateFab);
 updateFab(); updateAreaOptions(); document.getElementById('coArea').addEventListener('change', () => renderCheckout());
 renderChips(); renderProducts(); renderCart();
 route();
+applyRoute();   // সরাসরি /brands, /categories লিংকে ঢুকলে
 </script>
 <!-- Floating chat buttons -->
 <div class="fixed right-3 z-40 flex flex-col gap-2 items-end" style="bottom:calc(5.5rem + env(safe-area-inset-bottom,0px))">
   <a id="fabWa" href="#" target="_blank" rel="noopener" aria-label="WhatsApp এ মেসেজ করুন" class="flex items-center gap-2 pl-3 pr-4 py-2.5 rounded-full bg-[#25d366] text-white text-sm font-bold shadow-lg hover:brightness-110">
     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>WhatsApp</a>
 </div>
-<script src="firebase-config.js"></script>
+<script src="/firebase-config.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, collection, doc, getDoc, getDocs, addDoc, updateDoc, setDoc, onSnapshot, serverTimestamp, increment, query, where, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";

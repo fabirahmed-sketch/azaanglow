@@ -2,6 +2,11 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/admin", "destination": "/admin.html" }
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/product/:path*", "destination": "/index.html" },
+    { "source": "/category/:path*", "destination": "/index.html" },
+    { "source": "/brand/:path*", "destination": "/index.html" },
+    { "source": "/brands", "destination": "/index.html" },
+    { "source": "/categories", "destination": "/index.html" }
   ]
 }
