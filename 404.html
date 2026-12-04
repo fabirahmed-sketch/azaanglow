@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Azaan</title>
+</head>
+<body>
+<script>
+(function () {
+  // vercel.json-এর rewrite কাজ না করলেও /product/..., /category/..., /brand/... লিংক হোমে নিয়ে গিয়ে খুলবে
+  var p = location.pathname;
+  var m = /^\/(product|category|brand)\/([^\/?#]+)/.exec(p);
+  if (m) {
+    var k = { product: 'p', category: 'cat', brand: 'brand' }[m[1]];
+    location.replace('/' + location.search + '#' + k + '=' + m[2]);
+    return;
+  }
+  if (/^\/(brands|categories)\/?$/.test(p)) { location.replace('/'); return; }
+  document.write('<p style="font-family:sans-serif;text-align:center;margin-top:20vh">Page not found. <a href="/">Go to Azaan</a></p>');
+})();
+</script>
+<noscript><p><a href="/">Go to Azaan</a></p></noscript>
+</body>
+</html>
