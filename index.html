@@ -46,9 +46,9 @@
   @media (min-width:768px) { .pcar { gap:1.25rem; } .pcar > * { flex-basis:calc(30% - .85rem); } }
   @media (min-width:1024px) { .pcar > * { flex-basis:calc(22% - .95rem); } }
   body.nodisc [data-disc] { display:none !important; }
-  .pcar.brandcar > * { flex-basis:calc(60% - .375rem); }
-  @media (min-width:768px) { .pcar.brandcar > * { flex-basis:calc(34% - .85rem); } }
-  @media (min-width:1024px) { .pcar.brandcar > * { flex-basis:calc(25% - 1rem); } }
+  .pcar.brandcar > * { flex-basis:calc(31% - .5rem); }
+  @media (min-width:768px) { .pcar.brandcar > * { flex-basis:calc(19% - 1rem); } }
+  @media (min-width:1024px) { .pcar.brandcar > * { flex-basis:calc(13% - 1rem); } }
   .card { transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
   .card:hover { transform: translateY(-4px); box-shadow: 0 18px 34px -18px rgba(19,33,29,.30); border-color:#a6e5d1; }
   .pop { animation: pop .35s ease; }
@@ -68,6 +68,9 @@
   .modal-card { animation: fadeIn .25s ease both; }
   .co-input[aria-invalid="true"] { border-color:#dc2626; background:#fef2f2; }
   @media (prefers-reduced-motion: reduce) { .float, .fade-in, .modal-card, .marquee-track { animation:none; } html{scroll-behavior:auto;} }
+  .rel-card { flex:0 0 var(--rw,46%); margin-right:12px; min-width:0; }
+  #relCar { -webkit-overflow-scrolling:touch; }
+  #relCar img { -webkit-user-drag:none; user-select:none; }
 </style>
 <!-- Meta Pixel Code -->
 <script>
@@ -207,9 +210,9 @@ src="https://www.facebook.com/tr?id=2030629185007983&ev=PageView&noscript=1"
     <h2 class="font-display text-xl sm:text-2xl font-extrabold mt-0.5">Featured Categories</h2>
   </div>
   <div class="relative">
-    <button id="catPrev" class="absolute left-0 top-[30px] sm:top-[34px] -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-leaf-500 hover:bg-ink hover:text-white text-ink shadow-lg grid place-items-center transition" aria-label="Previous categories"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m15 5-7 7 7 7"/></svg></button>
+    <button id="catPrev" class="absolute left-0 top-[52px] sm:top-[64px] -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-leaf-500 hover:bg-ink hover:text-white text-ink shadow-lg grid place-items-center transition" aria-label="Previous categories"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m15 5-7 7 7 7"/></svg></button>
     <div id="categoryGrid" class="flex gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar px-1"></div>
-    <button id="catNext" class="absolute right-0 top-[30px] sm:top-[34px] -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-leaf-500 hover:bg-ink hover:text-white text-ink shadow-lg grid place-items-center transition" aria-label="Next categories"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7"/></svg></button>
+    <button id="catNext" class="absolute right-0 top-[52px] sm:top-[64px] -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-leaf-500 hover:bg-ink hover:text-white text-ink shadow-lg grid place-items-center transition" aria-label="Next categories"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7"/></svg></button>
   </div>
 </section>
 
@@ -396,6 +399,14 @@ src="https://www.facebook.com/tr?id=2030629185007983&ev=PageView&noscript=1"
   </div>
 </main>
 
+<!-- Product page (পপআপ নয়, পূর্ণ পেজ) -->
+<main id="productView" class="hidden bg-white" lang="bn">
+  <div class="max-w-6xl mx-auto px-3 sm:px-4 py-4 sm:py-8">
+    <div id="qvCard"></div>
+    <div id="qvRelBox"></div>
+  </div>
+</main>
+
 <!-- Footer -->
 <footer id="footer" class="bg-white border-t border-black/10">
   <div class="max-w-7xl mx-auto px-4 pt-12 pb-8">
@@ -485,8 +496,6 @@ src="https://www.facebook.com/tr?id=2030629185007983&ev=PageView&noscript=1"
   <span class="block bg-leaf-500 text-ink py-2.5 px-1"><svg class="w-7 h-7 mx-auto" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l1 13H5L6 7zM9 7a3 3 0 0 1 6 0"/></svg><span id="fcCount" class="block text-xs sm:text-sm font-bold mt-1">0 Items</span></span>
   <span id="fcTotal" class="block py-2 px-1 text-sm sm:text-base font-extrabold text-leaf-800">0৳</span>
 </button>
-<div id="qvOverlay" class="fixed inset-0 bg-black/55 z-[55] hidden grid place-items-center p-4 overflow-y-auto">
-  <div id="qvCard" class="modal-card relative bg-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl my-auto" role="dialog" aria-modal="true" aria-label="Product details"></div>
 
 <div id="rvModal" class="fixed inset-0 z-[70] hidden bg-black/55 overflow-y-auto p-4 grid place-items-center">
   <form id="rvForm" novalidate autocomplete="off" class="relative bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl my-auto">
@@ -505,7 +514,6 @@ src="https://www.facebook.com/tr?id=2030629185007983&ev=PageView&noscript=1"
   </form>
 </div>
 <div id="rvLight" class="fixed inset-0 z-[80] hidden bg-black/85 grid place-items-center p-4 cursor-zoom-out"><img alt="" class="max-h-full max-w-full rounded-xl"></div>
-</div>
 
 <!-- Full-screen live product search -->
 <div id="searchOverlay" class="fixed inset-0 z-[70] hidden bg-white overflow-y-auto" role="dialog" aria-modal="true" aria-label="Search products">
@@ -681,7 +689,7 @@ const DEPTS = [
 
 /* ---------- State ---------- */
 let cart = {}, wish = new Set(), activeCat = 'All', query = '', sortBy = 'default', showWish = false;
-let qvId = null, qvQty = 1, qvShade = '', qvVariant = '', qvImg = -1;
+let qvId = null, qvQty = 1, qvShade = '', qvVariant = '', qvImg = -1, qvTab = 'desc';
 let promoApplied = '', promoErr = '', showingSuccess = false, ordering = false, currentOrderId = null, lastOrderText = '';
 try {
   cart = JSON.parse(localStorage.getItem('azn2_cart') || '{}');
@@ -719,9 +727,9 @@ let CAT_DIR_LIST = [], dirKind = '', dirPushed = false;
 function renderCats() {
   const rec = [];
   const tile = (href, attrs, name, vis, border, badgeCls, badge) => (rec.push({ attrs, vis, badge }), `
-  <a href="${href}" ${attrs} class="group text-center shrink-0 snap-start w-[22%] sm:w-[14%] md:w-[11%] lg:w-[9%]">
-    <div class="mx-auto aspect-square w-full max-w-[64px] sm:max-w-[72px] rounded-full overflow-hidden ${border} bg-leaf-50 transition group-hover:shadow-lg group-hover:-translate-y-1">${vis}</div>
-    <p class="mt-1.5 font-display font-bold text-[11px] sm:text-xs leading-tight">${name}</p>
+  <a href="${href}" ${attrs} class="group text-center shrink-0 snap-start w-[29%] sm:w-[20%] md:w-[15%] lg:w-[12%]">
+    <div class="mx-auto aspect-square w-full rounded-3xl overflow-hidden ${border} bg-leaf-50 transition group-hover:shadow-lg group-hover:-translate-y-1">${vis}</div>
+    <p class="mt-2 font-display font-semibold text-sm sm:text-base leading-tight">${name}</p>
     <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold ${badgeCls}">${badge}</span>
   </a>`);
   const imgV = (src, name) => `<img src="${cdn(src, 450)}" alt="${name}" loading="lazy" class="w-full h-full object-cover transition duration-500 group-hover:scale-110">`;
@@ -747,9 +755,9 @@ function renderCats() {
   CAT_DIR_LIST = ordered.map(([it, i]) => ({ name: it[0], vis: rec[i].vis, badge: rec[i].badge, kind: /data-cat=/.test(rec[i].attrs) ? 'cat' : /data-soon=/.test(rec[i].attrs) ? 'soon' : 'link' }));
   const shownCats = ordered.slice(0, DIR_CAT_LIMIT);
   const catMore = ordered.length > shownCats.length ? `
-  <button type="button" data-dir="categories" class="group text-center shrink-0 snap-start w-[22%] sm:w-[14%] md:w-[11%] lg:w-[9%]" aria-label="View all categories">
-    <div class="mx-auto aspect-square w-full max-w-[64px] sm:max-w-[72px] rounded-full border-2 border-leaf-500 bg-leaf-100 grid place-items-center text-ink transition group-hover:shadow-lg group-hover:-translate-y-1 group-hover:bg-leaf-500"><svg class="w-1/2 h-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></div>
-    <p class="mt-1.5 font-display font-bold text-[11px] sm:text-xs leading-tight">View all</p>
+  <button type="button" data-dir="categories" class="group text-center shrink-0 snap-start w-[29%] sm:w-[20%] md:w-[15%] lg:w-[12%]" aria-label="View all categories">
+    <div class="mx-auto aspect-square w-full rounded-3xl border-2 border-leaf-500 bg-leaf-100 grid place-items-center text-ink transition group-hover:shadow-lg group-hover:-translate-y-1 group-hover:bg-leaf-500"><svg class="w-1/2 h-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></div>
+    <p class="mt-2 font-display font-semibold text-sm sm:text-base leading-tight">View all</p>
     <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-black/5 text-black/55">${ordered.length} categories</span>
   </button>` : '';
   $('#categoryGrid').innerHTML = shownCats.map(([it]) => it[1]).join('') + catMore;
@@ -761,17 +769,17 @@ function renderBrands() {
   const vis = BRANDS.filter((b) => !b.hidden);
   document.getElementById('brands').classList.toggle('hidden', !vis.length);
   const shownB = vis.slice(0, DIR_BRAND_LIMIT);
-  const brandMore = vis.length > shownB.length ? `<button type="button" data-dir="brands" class="group bg-white rounded-xl border border-leaf-500 p-3 text-center transition hover:shadow-lg hover:-translate-y-1" aria-label="View all brands">
-      <div class="h-28 sm:h-32 md:h-36 grid place-items-center"><span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-leaf-500 bg-leaf-100 grid place-items-center text-ink transition group-hover:bg-leaf-500"><svg class="w-1/2 h-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div>
-      <p class="mt-2 font-display font-bold text-sm sm:text-base">View all</p>
-      <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-black/5 text-black/55">${vis.length} brands</span>
+  const brandMore = vis.length > shownB.length ? `<button type="button" data-dir="brands" class="group bg-white rounded-xl border border-leaf-500 p-2 text-center transition hover:shadow-lg hover:-translate-y-1" aria-label="View all brands">
+      <div class="h-14 sm:h-16 md:h-[4.5rem] grid place-items-center"><span class="w-9 h-9 sm:w-11 sm:h-11 rounded-full border-2 border-leaf-500 bg-leaf-100 grid place-items-center text-ink transition group-hover:bg-leaf-500"><svg class="w-1/2 h-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div>
+      <p class="mt-1 font-display font-bold text-xs sm:text-sm">View all</p>
+      <span class="inline-block mt-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-black/5 text-black/55">${vis.length} brands</span>
     </button>` : '';
   $('#brandGrid').innerHTML = shownB.map((b) => {
     const n = PRODUCTS.filter((p) => p.brand === b.name).length, on = activeBrand === b.name;
-    return `<button type="button" data-brand="${esc(b.name)}" class="group bg-white rounded-xl border ${on ? 'border-leaf-600 ring-2 ring-leaf-500' : 'border-black/10'} p-3 text-center transition hover:shadow-lg hover:-translate-y-1 hover:border-leaf-500" aria-label="${esc(b.name)} products">
-      <div class="h-28 sm:h-32 md:h-36 grid place-items-center overflow-hidden rounded-lg bg-white">${b.logo ? `<img src="${esc(cdn(b.logo, 300))}" alt="${esc(b.name)} logo" loading="lazy" class="max-h-full max-w-full object-contain">` : `<span class="font-display font-extrabold text-lg text-leaf-700">${esc(b.name)}</span>`}</div>
-      <p class="mt-2 font-display font-bold text-sm sm:text-base">${esc(b.name)}</p>
-      <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${n ? 'bg-leaf-500 text-ink' : 'bg-black/5 text-black/55'}">${n ? n + (n === 1 ? ' product' : ' products') : 'Coming soon'}</span>
+    return `<button type="button" data-brand="${esc(b.name)}" class="group bg-white rounded-xl border ${on ? 'border-leaf-600 ring-2 ring-leaf-500' : 'border-black/10'} p-2 text-center transition hover:shadow-lg hover:-translate-y-1 hover:border-leaf-500" aria-label="${esc(b.name)} products">
+      <div class="h-14 sm:h-16 md:h-[4.5rem] grid place-items-center overflow-hidden rounded-lg bg-white">${b.logo ? `<img src="${esc(cdn(b.logo, 300))}" alt="${esc(b.name)} logo" loading="lazy" class="max-h-full max-w-full object-contain">` : `<span class="font-display font-extrabold text-sm text-leaf-700">${esc(b.name)}</span>`}</div>
+      <p class="mt-1 font-display font-bold text-xs sm:text-sm leading-tight">${esc(b.name)}</p>
+      <span class="inline-block mt-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${n ? 'bg-leaf-500 text-ink' : 'bg-black/5 text-black/55'}">${n ? n + (n === 1 ? ' product' : ' products') : 'Coming soon'}</span>
     </button>`;
   }).join('') + brandMore;
   refreshDir();
@@ -821,7 +829,7 @@ function openDir(kind, fromRoute) {
 function hideDirUI() {
   const ov = $('#dirOverlay'); if (ov.classList.contains('hidden')) return false;
   ov.classList.add('hidden');
-  if ($('#cartOverlay').classList.contains('hidden') && $('#qvOverlay').classList.contains('hidden')) document.body.style.overflow = '';
+  if ($('#cartOverlay').classList.contains('hidden')) document.body.style.overflow = '';
   return true;
 }
 function closeDir(noBack) {
@@ -971,6 +979,82 @@ function renderProducts() {
   renderBest();
 }
 
+/* ---------- প্রোডাক্ট পেজ: বর্ণনা বুলেট, ট্যাব, রিলেটেড প্রোডাক্ট ---------- */
+function pvOpen() { return !$('#productView').classList.contains('hidden'); }
+const tabCls = (on) => 'px-4 sm:px-6 py-3 rounded-t-xl border-2 text-sm sm:text-base font-bold transition ' + (on ? 'border-leaf-600 text-leaf-800 bg-white' : 'border-black/15 text-ink bg-white hover:border-leaf-300');
+function descBullets(desc) {   // প্রতি লাইন = একটি বুলেট; এক লাইনের লেখা হলে বাক্য ধরে ভাগ হবে
+  let parts = String(desc || '').split(/\r?\n+/).map((s) => s.replace(/^\s*(?:[•●▪◦▶►➤✔✓✅*]\uFE0F?\s*|[-–—]+\s+|\d+[.)]\s+)/, '').trim()).filter(Boolean);
+  if (parts.length < 2 && parts[0]) {
+    const sp = parts[0].replace(/([।!?]|\.(?=\s))\s+/g, '$1\n').split('\n').map((s) => s.trim()).filter(Boolean);
+    if (sp.length > 1) parts = sp;
+  }
+  return parts;
+}
+function relatedFor(p) {   // একই ক্যাটাগরি/ব্র্যান্ড আগে, তারপর বাকিগুলো দিয়ে ভরা
+  const cs = new Set(p.cats || [p.cat]);
+  const sc = (q) => ((q.cats || [q.cat]).some((c) => cs.has(c)) ? 2 : 0) + (p.brand && q.brand === p.brand ? 1 : 0);
+  const rest = PRODUCTS.filter((q) => q.id !== p.id).map((q, i) => ({ q, s: sc(q), k: (Math.abs(q.id - p.id) * 7 + i) % 97 }));
+  rest.sort((a, b) => b.s - a.s || a.k - b.k);
+  return rest.slice(0, 12).map((x) => x.q);
+}
+function relCard(q) {
+  const d = pct(q);
+  return `<article class="rel-card bg-white rounded-xl border border-black/10 p-3 flex flex-col text-center">
+    <div class="aspect-[3/4] rounded-xl overflow-hidden bg-leaf-50 cursor-pointer" data-view="${q.id}"><img src="${cdn(IMG[q.id], 450)}" alt="${esc(q.name)}" loading="lazy" draggable="false" class="w-full h-full object-cover"></div>
+    <h4 class="mt-3 text-sm sm:text-base leading-relaxed min-h-[4.2rem] sm:min-h-[4.6rem] line-clamp-3">${esc(q.name)}</h4>
+    <p class="mt-1 text-base sm:text-lg font-extrabold">${hasVariants(q) ? '<span class="text-xs font-semibold text-black/55">থেকে </span>' : ''}${d > 0 ? `<s class="font-bold text-black/50 mr-1.5">${taka(q.regular)}</s>` : ''}${taka(q.offer)}</p>
+    <button type="button" data-view="${q.id}" class="mt-3 w-full py-3 rounded-md bg-ink text-white text-sm sm:text-base font-bold tracking-wide hover:bg-leaf-600 hover:text-ink transition">SHOP NOW</button>
+  </article>`;
+}
+let relRAF = 0, relPos = 0, relPause = false, relTimer = 0, relLast = 0;
+const REL_SPEED = 45;   // px/সেকেন্ড: কার্ড বাম থেকে ডানে সরে (গতি কমাতে/বাড়াতে এই সংখ্যা বদলান)
+function relStop() { cancelAnimationFrame(relRAF); relRAF = 0; clearTimeout(relTimer); }
+function renderRelated(p) {
+  relStop();
+  const box = $('#qvRelBox'); if (!box) return;
+  const list = p ? relatedFor(p) : [];
+  if (!list.length) { box.innerHTML = ''; return; }
+  const cat = (p.cats && p.cats[0]) || p.cat || '';
+  box.innerHTML = `<section class="mt-8 sm:mt-10" aria-label="Related products">
+    <div class="flex items-center justify-between gap-3 rounded-xl border border-black/10 bg-gradient-to-r from-leaf-500 to-leaf-100 px-4 sm:px-6 py-3 sm:py-4">
+      <h3 class="font-display text-xl sm:text-3xl font-extrabold text-ink">Related Products</h3>
+      <button type="button" data-viewall="${esc(cat)}" class="shrink-0 px-5 sm:px-7 py-2.5 sm:py-3 rounded-lg bg-ink text-white text-sm sm:text-base font-bold hover:bg-leaf-700 transition">See More</button>
+    </div>
+    <div id="relCar" class="no-scrollbar mt-4 overflow-x-auto"><div id="relTrack" class="flex"></div></div>
+  </section>`;
+  const car = $('#relCar'), track = $('#relTrack');
+  const per = () => (window.innerWidth < 640 ? 2 : window.innerWidth < 1024 ? 3 : 4);
+  const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const auto = list.length > per() && !reduce;
+  const html = list.map(relCard).join('');
+  track.innerHTML = auto ? `<div class="flex shrink-0">${html}</div><div class="flex shrink-0" aria-hidden="true">${html}</div>` : html;
+  const size = () => { const n = per(); car.style.setProperty('--rw', Math.max(110, (car.clientWidth - 12 * (n - 1)) / n) + 'px'); };
+  size();
+  if (window.ResizeObserver) new ResizeObserver(size).observe(car);
+  if (!auto) return;
+  const half = () => track.scrollWidth / 2;
+  relPos = half(); car.scrollLeft = relPos; relPause = false; relLast = 0;
+  const pause = () => { relPause = true; clearTimeout(relTimer); };
+  const resume = (ms) => { clearTimeout(relTimer); relTimer = setTimeout(() => { relPos = car.scrollLeft; relPause = false; }, ms); };
+  car.addEventListener('touchstart', pause, { passive: true });
+  car.addEventListener('touchend', () => resume(1800), { passive: true });
+  car.addEventListener('touchcancel', () => resume(1800), { passive: true });
+  car.addEventListener('mouseenter', pause);
+  car.addEventListener('mouseleave', () => resume(300));
+  car.addEventListener('wheel', () => { pause(); resume(1500); }, { passive: true });
+  car.addEventListener('scroll', () => { if (!relPause) return; const h = half(); if (car.scrollLeft < 1) car.scrollLeft += h; else if (car.scrollLeft >= h) car.scrollLeft -= h; }, { passive: true });
+  const tick = (t) => {
+    relRAF = requestAnimationFrame(tick);
+    if (!car.isConnected || !pvOpen()) return relStop();
+    const dt = relLast ? Math.min(64, t - relLast) : 16; relLast = t;
+    if (relPause) return;
+    relPos -= REL_SPEED * dt / 1000;      // স্ক্রল কমছে = কনটেন্ট বাম থেকে ডানে যাচ্ছে
+    if (relPos <= 0) relPos += half();    // শেষ হলে নিঃশব্দে শুরুতে ফেরা (অনন্ত লুপ)
+    car.scrollLeft = relPos;
+  };
+  relRAF = requestAnimationFrame(tick);
+}
+
 /* ---------- Quick view ---------- */
 function renderQuick() {
   const p = byId(qvId); if (!p) return;
@@ -979,9 +1063,14 @@ function renderQuick() {
   const ci = !gal.length ? -1 : (qvImg >= 0 && gal[qvImg]) ? qvImg : shImgIdx(p, qvShade) >= 0 ? shImgIdx(p, qvShade) : vIdx >= 0 ? vIdx : 0;
   const mainSrc = (qvImg >= 0 && p.imgs && p.imgs[qvImg]) || (shImgIdx(p, qvShade) >= 0 && p.imgs[shImgIdx(p, qvShade)]) || vImg(p, qvVariant);
   const arrow = (dir) => `<button type="button" data-qv${dir} class="absolute top-1/2 -translate-y-1/2 ${dir === 'prev' ? 'left-1.5' : 'right-1.5'} w-8 h-8 rounded-full bg-white/90 shadow grid place-items-center text-leaf-800 hover:bg-leaf-500 hover:text-ink transition" aria-label="${dir === 'prev' ? 'Previous image' : 'Next image'}"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="${dir === 'prev' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
+  const tabBtn = (k, label) => `<button type="button" role="tab" data-qvtab="${k}" aria-selected="${qvTab === k}" class="${tabCls(qvTab === k)}">${label}</button>`;
+  const paneCls = (k) => (qvTab === k ? '' : 'hidden');
+  const bullets = descBullets(p.desc);
+  const infoRows = [['Brand', p.brand], ['Category', (p.cats && p.cats.length ? p.cats : [p.cat]).join(', ')], ['Size / ml', hasVariants(p) ? p.variants.map((v) => v.name).join(', ') : ''], ['Shades', hasShades(p) ? p.shades.map((s) => s.name).join(', ') : '']].filter((r) => r[1]);
+  const rvN = (RV_ROWS.get(p.fid || '') || []).length;
   $('#qvCard').innerHTML = `
-    <button data-qvclose class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white shadow grid place-items-center hover:bg-leaf-100" aria-label="Close">✕</button>
-    <div class="grid md:grid-cols-2">
+    <nav class="flex items-center gap-2 text-sm text-black/60 mb-3 flex-wrap"><button type="button" data-qvclose class="font-semibold text-leaf-800 hover:underline">← Home</button><span>/</span><span>${esc(String(p.cat || ''))}</span></nav>
+    <div class="grid md:grid-cols-2 bg-white rounded-3xl border border-black/10 overflow-hidden">
       <div class="p-3 sm:p-5 bg-white flex gap-2 sm:gap-3 items-start">
         ${gal.length > 1 ? `<div class="no-scrollbar flex flex-col gap-2 w-14 sm:w-[4.5rem] shrink-0 max-h-[19rem] sm:max-h-[26rem] overflow-y-auto">${gal.map((u, i) => `<button type="button" data-qvthumb="${i}" aria-label="Image ${i + 1}" class="relative shrink-0 w-full aspect-square rounded-lg overflow-hidden border-2 bg-white transition ${ci === i ? 'border-leaf-600' : 'border-black/10 hover:border-leaf-300'}"><img src="${cdn(u, 160)}" alt="" loading="lazy" class="w-full h-full object-contain">${ci === i ? '<span class="absolute inset-0 grid place-items-center pointer-events-none"><span class="w-5 h-5 rounded-full bg-leaf-600 text-white grid place-items-center"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>' : ''}</button>`).join('')}</div>` : ''}
         <div class="relative flex-1 min-w-0 aspect-square rounded-xl border border-black/10 bg-white overflow-hidden">
@@ -1018,10 +1107,26 @@ function renderQuick() {
           <li>✔ 100% authentic, checked before dispatch</li>
           <li>✔ Cash on Delivery available</li>
         </ul>
-        <p class="text-sm text-black/65 mt-4 leading-relaxed whitespace-pre-line">${esc(p.desc)}</p>
-        <div id="qvRev" data-pid="${esc(p.fid || '')}" class="mt-6 pt-4 border-t border-black/10"></div>
       </div>
-    </div>`;
+    </div>
+    <section class="mt-6 sm:mt-8">
+      <div role="tablist" class="flex flex-wrap gap-1 border-b-2 border-leaf-600">
+        ${tabBtn('desc', 'Description')}${tabBtn('info', 'Additional information')}${tabBtn('rev', 'Reviews (<span id="qvRevCnt">' + rvN + '</span>)')}
+      </div>
+      <div class="bg-white rounded-b-2xl border border-t-0 border-black/10 p-5 sm:p-8">
+        <div data-qvpane="desc" class="${paneCls('desc')}">
+          <h3 class="font-display text-2xl sm:text-3xl font-extrabold mb-4">Description</h3>
+          ${bullets.length ? `<ul class="list-disc pl-6 sm:pl-8 space-y-2.5 text-base sm:text-lg leading-relaxed marker:text-ink">${bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : '<p class="text-black/55">No description yet.</p>'}
+        </div>
+        <div data-qvpane="info" class="${paneCls('info')}">
+          <h3 class="font-display text-2xl sm:text-3xl font-extrabold mb-4">Additional information</h3>
+          ${infoRows.length ? `<table class="w-full text-left text-sm sm:text-base border border-black/10 rounded-xl overflow-hidden"><tbody>${infoRows.map((r) => `<tr class="border-b border-black/10 last:border-0"><th class="w-1/3 bg-leaf-50 px-4 py-3 font-bold align-top">${r[0]}</th><td class="px-4 py-3">${esc(String(r[1]))}</td></tr>`).join('')}</tbody></table>` : '<p class="text-black/55">No additional information.</p>'}
+        </div>
+        <div data-qvpane="rev" class="${paneCls('rev')}">
+          <div id="qvRev" data-pid="${esc(p.fid || '')}"></div>
+        </div>
+      </div>
+    </section>`;
   try { paintQvReviews(p); } catch (e) {}
 }
 
@@ -1055,6 +1160,7 @@ function paintQvReviews(p) {
   const head = (n) => `<div class="flex items-center justify-between gap-3"><h4 class="font-bold">কাস্টমার রিভিউ${n ? ' (' + n + ')' : ''}</h4><button type="button" data-rvopen="${esc(pid)}" class="px-3.5 py-2 rounded-full border border-black/20 text-sm font-semibold hover:border-ink">✍ রিভিউ লিখুন</button></div>`;
   const draw = (rows) => {
     const box = document.getElementById('qvRev'); if (!box || box.dataset.pid !== pid) return;
+    const cn = document.getElementById('qvRevCnt'); if (cn) cn.textContent = rows.length;
     box.innerHTML = head(rows.length) + (rows.length ? `<div class="mt-3 space-y-3 max-h-72 overflow-y-auto pr-1">${rows.map((r) => rvCard(r, false, false)).join('')}</div>` : '<p class="mt-2 text-sm text-black/50">এখনো কোনো রিভিউ নেই। প্রথম রিভিউটি আপনিই দিন!</p>');
   };
   if (RV_ROWS.has(pid)) return draw(RV_ROWS.get(pid));
@@ -1143,12 +1249,17 @@ const fbTrack = (ev, params, opts) => { try { window.azStat(ev, params); } catch
 let fbCheckoutSent = false;
 const fbContents = (lines) => lines.map((l) => ({ id: String(l.p.id), quantity: l.qty, item_price: l.unit.offer }));
 
-let qvPushed = false; const baseTitle = document.title;
+let qvPushed = false, pvScrollY = 0; const baseTitle = document.title;
+const jumpTop = (y) => { try { window.scrollTo({ top: y || 0, left: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, y || 0); } };
 function openQuick(id) {
   try { const p = byId(id); if (p) fbTrack('ViewContent', { content_ids: [String(p.id)], content_name: p.name, content_type: 'product', content_category: p.cat || '', value: p.offer, currency: 'BDT' }); } catch (e) {}
-  qvId = id; qvQty = 1; qvShade = ''; qvVariant = ''; qvImg = -1; renderQuick();
-  $('#qvOverlay').classList.remove('hidden');
-  document.body.style.overflow = 'hidden';
+  if (isCheckout()) { try { history.replaceState(null, '', '/' + location.search); } catch (e) {} $('#checkoutView').classList.add('hidden'); }
+  if (!pvOpen()) pvScrollY = window.scrollY || 0;
+  qvId = id; qvQty = 1; qvShade = ''; qvVariant = ''; qvImg = -1; qvTab = 'desc';
+  $('#home').classList.add('hidden');
+  $('#productView').classList.remove('hidden');
+  renderQuick(); renderRelated(byId(id));
+  jumpTop(0);
   try {   // প্রোডাক্টের নিজস্ব লিংক: /product/ID-নাম
     const p0 = byId(id);
     if (p0 && !isCheckout()) {
@@ -1160,10 +1271,10 @@ function openQuick(id) {
   } catch (e) {}
 }
 function closeQuick(noBack) {
-  const wasOpen = !$('#qvOverlay').classList.contains('hidden');
-  $('#qvOverlay').classList.add('hidden');
-  if ($('#cartOverlay').classList.contains('hidden')) document.body.style.overflow = '';
+  const wasOpen = pvOpen();
   if (!wasOpen) return;
+  $('#productView').classList.add('hidden'); relStop();
+  if (!isCheckout()) { $('#home').classList.remove('hidden'); jumpTop(pvScrollY); }
   document.title = baseTitle;
   try {
     if (/^\/product\//.test(location.pathname)) {
@@ -1258,7 +1369,8 @@ function goTo(id) {
 }
 function route() {
   const co = isCheckout();
-  $('#home').classList.toggle('hidden', co);
+  if (co && pvOpen()) { $('#productView').classList.add('hidden'); relStop(); qvPushed = false; document.title = baseTitle; try { history.replaceState(null, '', '/' + location.search + '#checkout'); } catch (e) {} }
+  $('#home').classList.toggle('hidden', co || pvOpen());
   $('#checkoutView').classList.toggle('hidden', !co);
   if (co) {
     renderCheckout();
@@ -1622,6 +1734,12 @@ function renderSuccess(o, demo) {
 }
 
 /* ---------- Events ---------- */
+/* প্রোডাক্ট পেজ খোলা থাকলে হেডার/মেনু/ফুটারের লিংকে চাপলে আগে হোমে ফেরা */
+document.addEventListener('click', (e) => {
+  if (!pvOpen()) return;
+  const t = e.target;
+  if (t.closest('[data-viewall]') || (!t.closest('#productView') && t.closest('a[href^="#"], [data-soon], [data-chip], [data-brand], #wishBtn'))) closeQuick(true);
+}, true);
 document.addEventListener('click', (e) => {
   const va = e.target.closest('[data-viewall]');
   if (va) {
@@ -1662,7 +1780,14 @@ document.addEventListener('click', (e) => {
   const view = e.target.closest('[data-view]');
   if (view) return openQuick(+view.dataset.view);
 
-  if (e.target.closest('[data-qvclose]') || e.target === $('#qvOverlay')) return closeQuick();
+  if (e.target.closest('[data-qvclose]')) return closeQuick();
+  const tb = e.target.closest('[data-qvtab]');
+  if (tb) {
+    qvTab = tb.dataset.qvtab;
+    document.querySelectorAll('[data-qvpane]').forEach((x) => x.classList.toggle('hidden', x.dataset.qvpane !== qvTab));
+    document.querySelectorAll('[data-qvtab]').forEach((b) => { const on = b.dataset.qvtab === qvTab; b.setAttribute('aria-selected', on); b.className = tabCls(on); });
+    return;
+  }
   if (e.target.closest('[data-qvminus]')) { qvQty = Math.max(1, qvQty - 1); return renderQuick(); }
   if (e.target.closest('[data-qvplus]')) { qvQty = Math.min(20, qvQty + 1); return renderQuick(); }
   if (e.target.closest('[data-qvwish]')) { toggleWish(qvId); return renderQuick(); }
@@ -1726,7 +1851,7 @@ $('#menuBtn').addEventListener('click', openMenu);
 $('#menuClose').addEventListener('click', closeMenu);
 $('#mobileOverlay').addEventListener('click', closeMenu);
 document.querySelectorAll('.mobile-link').forEach((a) => a.addEventListener('click', closeMenu));
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSearch(); closeCart(); closeMenu(); closeQuick(); closeDir(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSearch(); closeCart(); closeMenu(); closeDir(); } });
 
 $('#wishBtn').addEventListener('click', () => {
   if (!wish.size) return toast('Your wishlist is empty. Tap ♥ on a product!');
@@ -1802,7 +1927,7 @@ function openSearch(value = '') {
 function closeSearch() {
   $('#searchOverlay').classList.add('hidden');
   if (_gridDirty) { _gridDirty = false; renderProducts(); }
-  if ($('#qvOverlay').classList.contains('hidden') && $('#cartOverlay').classList.contains('hidden')) {
+  if ($('#cartOverlay').classList.contains('hidden')) {
     document.body.style.overflow = '';
   }
 }
