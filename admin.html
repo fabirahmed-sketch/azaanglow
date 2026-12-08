@@ -948,7 +948,11 @@ async function syncCatalog(force) {
 const isExt = x => /^https?:\/\//i.test(String(x)) && !/res\.cloudinary\.com|ik\.imagekit\.io/i.test(String(x));
 function vSyncBar() {
   const heavy = D.products.filter(p => (p.images || []).some(isData)).length, ext = D.products.filter(p => (p.images || []).some(isExt)).length;
-  return `<div class="card p-4 mb-3 text-sm"><p class="font-semibold">⚡ সাইটের ক্যাটালগ (রিড কমানোর ব্যবস্থা)</p>
+  const kcN = D.products.filter(p => (p.images || []).some(isKC)).length;
+  const kcCard = `<div class="card p-4 mb-3 text-sm"><p class="font-semibold">🛍 KC Bazar-এর ছবি → Cloudinary</p>
+  <p class="text-xs text-black/60 mt-1">${kcN ? 'এখনো ' + bn(kcN) + 'টি প্রোডাক্টের ছবি KC Bazar-এর লিংকে আছে। বাটন চাপলে শুধু সেগুলোই Cloudinary-তে সেভ হবে; অন্য কিছু ছোঁয়া হবে না। মাঝপথে বন্ধ হলে আবার চাপুন, যেগুলো হয়ে গেছে সেগুলো বাদ যাবে।' : 'KC Bazar-এর লিংকে কোনো ছবি নেই ✅'}</p>
+  <div class="flex flex-wrap gap-2 mt-2">${kcN ? `<button class="btn2" data-act="migkc">☁ KC Bazar-এর সব ছবি Cloudinary-তে সেভ করুন (${bn(kcN)}টি প্রোডাক্ট)</button><button class="btn2" data-act="migkc10">🧪 আগে ১০টি প্রোডাক্ট দিয়ে পরীক্ষা</button>` : ''}</div><p id="kcStat" class="text-xs font-semibold mt-2"></p></div>`;
+  return kcCard + `<div class="card p-4 mb-3 text-sm"><p class="font-semibold">⚡ সাইটের ক্যাটালগ (রিড কমানোর ব্যবস্থা)</p>
   <p class="text-xs text-black/60 mt-1">প্রোডাক্ট বদলালে সাইটের জন্য হালকা তালিকা নিজে থেকে তৈরি হয়, তাই ভিজিটরের রিড অনেক কম লাগে। সাধারণত কিছু করতে হবে না।</p>
   <p id="syncStat" class="text-xs font-semibold mt-2">${esc(syncMsg || 'অপেক্ষা করছে…')}</p>
   <div class="flex flex-wrap gap-2 mt-2"><button class="btn2" data-act="syncnow">🔄 এখনই আপডেট করুন</button>${heavy ? `<button class="btn2" data-act="migimgs">☁ পুরনো ${bn(heavy)}টি প্রোডাক্টের ছবি Cloudinary-তে সরান</button>` : ''}${ext ? `<button class="btn2" data-act="migext">🌐 অন্য সাইটের ${bn(ext)}টি প্রোডাক্টের ছবি ImageKit-এ আনুন (টেলিগ্রামে ছবি পাঠাতে দরকার)</button><button class="btn2" data-act="migdomcld">☁ শুধু একটা সাইটের (যেমন KC) ছবি Cloudinary-তে আনুন</button>` : ''}</div>${vNoCld()}</div>`;
@@ -1150,6 +1154,48 @@ async function migDomCld() {
   }
   await Promise.all([worker(), worker(), worker()]);
   toast(bn(ok) + 'টি ছবি Cloudinary-তে এসেছে ✅' + (fail ? ` · ${bn(fail)}টি আনা যায়নি (${err})` : ''), 8000);
+}
+
+/* KC Bazar এর ছবি আলাদা বাটনে Cloudinary-তে সেভ */
+const isKC = x => isExt(x) && /kc/i.test((() => { try { return new URL(x).hostname; } catch (e) { return ''; } })()) && !/ladyglamour/i.test(String(x));
+async function migKC(limit) {
+  const todo = D.products.filter(p => (p.images || []).some(isKC)).slice(0, limit || 1e9);
+  if (!todo.length) return toast('KC Bazar-এর কোনো ছবি বাকি নেই ✅');
+  const total = todo.reduce((a, p) => a + p.images.filter(isKC).length, 0);
+  if (!confirm(bn(total) + 'টি ছবি (' + bn(todo.length) + 'টি প্রোডাক্ট) Cloudinary-তে সেভ হবে। পেজ খোলা রাখুন। শুরু করবেন?')) return;
+  const tk = await auth.currentUser.getIdToken();
+  const post = async b => { const res = await fetch('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify(b) }); const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || 'HTTP ' + res.status); return j; };
+  const cache = {};
+  const toCld = async src => {
+    if (cache[src]) return cache[src];
+    let out;
+    try { const d = (await post({ url: src, fetchOnly: true })).data; out = await uploadCld(await (await fetch(d)).blob()); }   // সার্ভার দিয়ে নামিয়ে ৪০KB-তে কমিয়ে
+    catch (e1) {
+      try { const r = await fetch(src); if (!r.ok) throw new Error('HTTP ' + r.status); out = await uploadCld(await r.blob()); }
+      catch (e2) {   // শেষ উপায়: Cloudinary নিজে লিংক থেকে এনে রাখবে
+        const fd = new FormData(); fd.append('file', src); fd.append('upload_preset', CLD.preset);
+        const res = await fetch(`https://api.cloudinary.com/v1_1/${CLD.cloud}/image/upload`, { method: 'POST', body: fd });
+        const j = await res.json().catch(() => ({})); if (!res.ok || !j.secure_url) throw new Error(j.error?.message || e1.message || 'আনা যায়নি');
+        out = j.secure_url;
+      }
+    }
+    return (cache[src] = out);
+  };
+  const st = t => { const e = document.getElementById('kcStat'); if (e) e.textContent = t; toast(t, 2500); };
+  let ok = 0, fail = 0, err = '', n = 0, idx = 0;
+  async function worker() {
+    while (idx < todo.length) {
+      const p = todo[idx++]; const imgs = []; let changed = false;
+      for (const src of p.images) {
+        if (!isKC(src)) { imgs.push(src); continue; }
+        try { imgs.push(await toCld(src)); ok++; changed = true; } catch (e) { fail++; err = e.message; imgs.push(src); }
+      }
+      if (changed) { try { await updateDoc(doc(db, 'products', p.id), { images: imgs }); } catch (e) { err = e.code || e.message; } }
+      st('KC ছবি সেভ হচ্ছে… ' + bn(++n) + '/' + bn(todo.length) + ' প্রোডাক্ট');
+    }
+  }
+  await Promise.all([worker(), worker(), worker()]);
+  st(bn(ok) + 'টি ছবি Cloudinary-তে সেভ ✅' + (fail ? ` · ${bn(fail)}টি হয়নি (${err}) — আবার বাটন চাপুন` : ' — এবার "🔄 এখনই আপডেট করুন" চাপুন'));
 }
 async function migrateExternal() {
   const todo = D.products.filter(p => (p.images || []).some(isExt));
@@ -1652,6 +1698,8 @@ const A = {
   migimgs: migrateImages,
   migext: migrateExternal,
   migdomcld: migDomCld,
+  migkc: () => migKC(),
+  migkc10: () => migKC(10),
   clnscan: clnScan, clnkill: clnKill, clnstop: () => { CLN.stop = true; },
   lgfetch: lgFetchAll,
   ciopen: ciOpen,
