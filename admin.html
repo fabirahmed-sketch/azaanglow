@@ -545,6 +545,22 @@ function catalogCsv() {
 const isLG = p => p.source === 'ladyglamour' || (p.images || []).some(x => /ladyglamourwh\.com/i.test(String(x)));
 const PF = { all: () => true, lg: p => isLG(p), todo: p => isLG(p) && !p.edited, done: p => !!p.edited, own: p => !isLG(p) };
 const PFN = [['all', 'সব'], ['lg', '🛒 Ladyglamour'], ['todo', '⏳ এডিট বাকি'], ['done', '✏️ এডিটেড'], ['own', 'নিজের']];
+function vZeroStock() {
+  const z = D.products.filter(p => (+p.stock || 0) <= 0), noShow = z.filter(p => p.active === false || !(+p.offer > 0)).length;
+  if (!z.length) return '';
+  return `<div class="card p-4 mb-3 text-sm"><p class="font-semibold">📦 স্টক শূন্য: ${bn(z.length)}টি প্রোডাক্ট</p>
+  ${noShow ? `<p class="text-xs text-black/60 mt-1">এর মধ্যে ${bn(noShow)}টি লুকানো বা দাম ছাড়া, তাই স্টক বাড়লেও সাইটে দেখাবে না।</p>` : ''}
+  <button class="btn mt-2" data-act="stockfill">সবগুলোর স্টক ২০ করুন</button></div>`;
+}
+const notShown = p => p.active === false || !(+p.offer > 0);
+function vNotShown() {
+  const l = D.products.filter(notShown);
+  if (!l.length) return '';
+  const hid = l.filter(p => p.active === false).length, noPrice = l.filter(p => !(+p.offer > 0)).length;
+  return `<div class="card p-4 mb-3 text-sm"><p class="font-semibold">🙈 লুকানো: ${bn(hid)}টি · অফার দাম নেই: ${bn(noPrice)}টি</p>
+  <p class="text-xs text-black/60 mt-1">দাম না থাকলে ৳১০৫০ বসবে (আগের দাম বদলাবে না), লুকানোগুলো চালু হবে, আর স্টক শূন্য থাকলে ২০ হবে।</p>
+  <button class="btn mt-2" data-act="showfill">সবগুলো সাইটে দেখান</button></div>`;
+}
 function vProducts(onlyList) {
   const q = pSearch.toLowerCase(), list = D.products.filter(p => PF[pFilter](p) && (!q || (p.name + p.cat).toLowerCase().includes(q))).sort((a, b) => (a.movedAt || 0) - (b.movedAt || 0) || (a.name || '').localeCompare(b.name || ''));
   const rvCount = {}; D.reviews.forEach(r => { if (r.pid) rvCount[r.pid] = (rvCount[r.pid] || 0) + 1; });
@@ -566,6 +582,7 @@ function vProducts(onlyList) {
   <div class="card p-4 mb-3 text-sm"><p class="font-semibold">📒 Meta (Facebook) ক্যাটালগ CSV</p>
   <p class="text-xs text-black/60 mt-1">সক্রিয়, স্টকে থাকা ও ছবিসহ প্রোডাক্টের তালিকা Meta Commerce Manager-এ আপলোডের ফরম্যাটে নামবে। প্রতিটা প্রোডাক্টের লিংক হবে <span dir="ltr">${esc(location.origin)}/#p=আইডি</span></p>
   <div class="mt-2"><button class="btn2" data-act="catalogcsv">⬇ ক্যাটালগ CSV নামান</button></div></div>
+  ${vZeroStock()}${vNotShown()}
   ${vImport()}${vSyncBar()}
   <div id="plist" class="grid grid-cols-2 md:grid-cols-4 gap-3">${cards}</div>`;
 }
@@ -1674,6 +1691,33 @@ const A = {
     const cb = [...document.querySelectorAll('[data-catchk]')].find(x => x.dataset.catchk === k); if (cb) cb.checked = true;
   },
   pfilter: b => { pFilter = b.dataset.v; pShow = 30; render(); },
+  stockfill: async b => {
+    const z = D.products.filter(p => (+p.stock || 0) <= 0);
+    if (!z.length || !confirm(bn(z.length) + 'টি প্রোডাক্টের স্টক ২০ করবেন?')) return;
+    b.disabled = true; let done = 0;
+    try {
+      for (let i = 0; i < z.length; i += 400) { const bt = writeBatch(db), part = z.slice(i, i + 400); part.forEach(p => bt.update(doc(db, 'products', p.id), { stock: 20 })); await bt.commit(); done += part.length; }
+      toast('✅ ' + bn(done) + 'টি প্রোডাক্টের স্টক ২০ হয়েছে');
+    } catch (e) { b.disabled = false; toast(bn(done) + 'টি হয়েছে, বাকিগুলো হয়নি: ' + (e.code || e.message)); }
+  },
+  showfill: async b => {
+    const l = D.products.filter(notShown);
+    if (!l.length || !confirm(bn(l.length) + 'টি প্রোডাক্ট সাইটে চালু করবেন? দাম না থাকলে ৳১০৫০ বসবে।')) return;
+    b.disabled = true; let done = 0;
+    try {
+      for (let i = 0; i < l.length; i += 400) {
+        const bt = writeBatch(db), part = l.slice(i, i + 400);
+        part.forEach(p => {
+          const u = { active: true };
+          if (!(+p.offer > 0)) { u.offer = 1050; u.regular = Math.max(+p.regular || 0, 1050); }
+          if ((+p.stock || 0) <= 0) u.stock = 20;
+          bt.update(doc(db, 'products', p.id), u);
+        });
+        await bt.commit(); done += part.length;
+      }
+      toast('✅ ' + bn(done) + 'টি প্রোডাক্ট চালু হয়েছে');
+    } catch (e) { b.disabled = false; toast(bn(done) + 'টি হয়েছে, বাকিগুলো হয়নি: ' + (e.code || e.message)); }
+  },
   pmore: () => { pShow += 30; const el = $('#plist'); if (el) el.innerHTML = vProducts(true); else render(); },
   punmark: async b => { try { await updateDoc(doc(db, 'products', b.dataset.id), { edited: false, movedAt: 0 }); toast('চিহ্ন সরানো হয়েছে'); } catch (e) { toast('হয়নি: ' + e.code); } },
   lgmark: async () => { const todo = D.products.filter(p => isLG(p) && p.source !== 'ladyglamour'); if (!todo.length) return; try { for (let i = 0; i < todo.length; i += 400) { const bt = writeBatch(db); todo.slice(i, i + 400).forEach(p => bt.update(doc(db, 'products', p.id), { source: 'ladyglamour' })); await bt.commit(); } toast('🏷 ' + bn(todo.length) + 'টি প্রোডাক্টে চিহ্ন বসেছে ✅'); } catch (e) { toast('হয়নি: ' + e.code); } },
