@@ -160,7 +160,16 @@ async function uploadBanner(file) {   // ব্যানার: ১২৮০ প
   toast('ImageKit-এ হয়নি — ব্যানার সরাসরি রাখা হলো');
   return data;
 }
+/* ---------- ২য় ImageKit একাউন্ট (সার্ভার ফাংশন /api/upload2); সেটিং settings/main.ik2 ---------- */
+const IK2 = () => { const c = (typeof D !== 'undefined' && D.settings && D.settings.ik2) || {}; return c.on && c.id ? c : null; };
+async function ik2Post(b) {
+  const tk = await auth.currentUser.getIdToken();
+  const res = await fetch('/api/upload2', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify(b) });
+  const j = await res.json().catch(() => ({})); if (!res.ok || !j.url) throw new Error(j.error || 'HTTP ' + res.status); return j.url;
+}
+async function uploadIK2(file) { return ik2Post({ file: await blobToData(await compress50(file)), fileName: 'azaan-' + Date.now() + '.jpg' }); }
 async function uploadImg(file) {
+  if (IK2()) { try { return await uploadIK2(file); } catch (e) { toast('২য় ImageKit-এ হয়নি (' + (e.message || '') + ') — আগের নিয়মে চেষ্টা হচ্ছে'); } }
   try { return await uploadIK(file); }
   catch (e) { toast('ImageKit-এ হয়নি (' + (e.message || '') + ') — এবার Cloudinary-তে রাখা হলো'); return uploadCld(file); }
 }
@@ -282,7 +291,8 @@ async function usgLoad() {
     const r = await fetch('/api/usage', { headers: { Authorization: 'Bearer ' + tk } });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
-    USG.d = j; USG.at = Date.now();
+    USG.d = j; USG.at = Date.now(); USG.d2 = null;
+    if (IK2()) { try { const r2 = await fetch('/api/usage2', { headers: { Authorization: 'Bearer ' + tk } }); const j2 = await r2.json().catch(() => ({})); USG.d2 = r2.ok ? j2 : { error: j2.error || ('HTTP ' + r2.status) }; } catch (e) { USG.d2 = { error: e.message || 'error' }; } }
   } catch (e) { USG.err = e.message || 'error'; }
   USG.loading = false; render();
 }
@@ -305,7 +315,12 @@ function usgCard() {
       ${cl.creditsLimit ? usgBar('ক্রেডিট (মাসিক)', bn(n0(cl.creditsUsed).toFixed(2)) + ' / ' + bn(cl.creditsLimit), n0(cl.creditsPct) || n0(cl.creditsUsed) / cl.creditsLimit * 100) : ''}
       <p class="text-xs text-black/60">বান্ডউইথ ${f(cl.bandwidthBytes)} GB · স্টোরেজ ${f(cl.storageBytes)} GB · ট্রান্সফরমেশন ${nb(cl.transformations)}</p>`
       : `<p class="font-semibold text-sm mt-3">Cloudinary</p><p class="text-xs red">${esc(cl?.error || 'তথ্য নেই')}</p>`;
-    body = ikH + clH;
+    const k2 = USG.d2;
+    const ikH2 = k2 ? (!k2.error ? `<p class="font-semibold text-sm mb-1.5 mt-3">ImageKit ২য় একাউন্ট <span class="text-xs font-normal text-black/50">(${esc(k2.since)} থেকে)</span></p>
+      ${usgBar('বান্ডউইথ (ছবি দেখানো)', f(k2.bandwidthBytes) + ' / ' + bn(k2.bwLimitGB) + ' GB', n0(k2.bandwidthBytes) / G / k2.bwLimitGB * 100)}
+      ${usgBar('স্টোরেজ (জমানো ছবি)', f(k2.storageBytes) + ' / ' + bn(k2.storageLimitGB) + ' GB', n0(k2.storageBytes) / G / k2.storageLimitGB * 100)}`
+      : `<p class="font-semibold text-sm mt-3">ImageKit ২য় একাউন্ট</p><p class="text-xs red">${esc(k2.error)}</p><p class="text-xs text-black/60">/api/usage2 ফাংশন ও IK2_PRIVATE_KEY বসানো হয়েছে কি না দেখুন।</p>`) : '';
+    body = ikH + ikH2 + clH;
   } else body = '<p class="text-sm text-black/60">এখনো লোড হয়নি।</p>';
   return `<div class="card p-4 mb-3"><div class="flex items-center mb-2"><h3 class="font-bold">☁ ছবি সার্ভিসের ইউসেজ</h3><button data-act="usgload" class="btn2 ml-auto">🔄</button></div>${body}
     <p class="text-[11px] text-black/50 mt-2">Firestore ও Vercel-এর ইউসেজ দেখতে: <a class="underline" target="_blank" rel="noopener" href="https://console.firebase.google.com/">Firebase Console → Usage</a> · <a class="underline" target="_blank" rel="noopener" href="https://vercel.com/dashboard">Vercel Dashboard → Usage</a></p></div>`;
@@ -969,7 +984,7 @@ function vSyncBar() {
   const kcCard = `<div class="card p-4 mb-3 text-sm"><p class="font-semibold">🛍 KC Bazar-এর ছবি → Cloudinary</p>
   <p class="text-xs text-black/60 mt-1">${kcN ? 'এখনো ' + bn(kcN) + 'টি প্রোডাক্টের ছবি KC Bazar-এর লিংকে আছে। বাটন চাপলে শুধু সেগুলোই Cloudinary-তে সেভ হবে; অন্য কিছু ছোঁয়া হবে না। মাঝপথে বন্ধ হলে আবার চাপুন, যেগুলো হয়ে গেছে সেগুলো বাদ যাবে।' : 'KC Bazar-এর লিংকে কোনো ছবি নেই ✅'}</p>
   <div class="flex flex-wrap gap-2 mt-2">${kcN ? `<button class="btn2" data-act="migkc">☁ KC Bazar-এর সব ছবি Cloudinary-তে সেভ করুন (${bn(kcN)}টি প্রোডাক্ট)</button><button class="btn2" data-act="migkc10">🧪 আগে ১০টি প্রোডাক্ট দিয়ে পরীক্ষা</button>` : ''}</div><p id="kcStat" class="text-xs font-semibold mt-2"></p></div>`;
-  return kcCard + `<div class="card p-4 mb-3 text-sm"><p class="font-semibold">⚡ সাইটের ক্যাটালগ (রিড কমানোর ব্যবস্থা)</p>
+  return ik2Card() + kcCard + `<div class="card p-4 mb-3 text-sm"><p class="font-semibold">⚡ সাইটের ক্যাটালগ (রিড কমানোর ব্যবস্থা)</p>
   <p class="text-xs text-black/60 mt-1">প্রোডাক্ট বদলালে সাইটের জন্য হালকা তালিকা নিজে থেকে তৈরি হয়, তাই ভিজিটরের রিড অনেক কম লাগে। সাধারণত কিছু করতে হবে না।</p>
   <p id="syncStat" class="text-xs font-semibold mt-2">${esc(syncMsg || 'অপেক্ষা করছে…')}</p>
   <div class="flex flex-wrap gap-2 mt-2"><button class="btn2" data-act="syncnow">🔄 এখনই আপডেট করুন</button>${heavy ? `<button class="btn2" data-act="migimgs">☁ পুরনো ${bn(heavy)}টি প্রোডাক্টের ছবি Cloudinary-তে সরান</button>` : ''}${ext ? `<button class="btn2" data-act="migext">🌐 অন্য সাইটের ${bn(ext)}টি প্রোডাক্টের ছবি ImageKit-এ আনুন (টেলিগ্রামে ছবি পাঠাতে দরকার)</button><button class="btn2" data-act="migdomcld">☁ শুধু একটা সাইটের (যেমন KC) ছবি Cloudinary-তে আনুন</button>` : ''}</div>${vNoCld()}</div>`;
@@ -1135,6 +1150,86 @@ async function lgFetchAll() {
   if (!all.length) return toast('কোনো প্রোডাক্ট পাওয়া যায়নি');
   toast(bn(all.length) + 'টি প্রোডাক্ট এসেছে ✅ — প্রিভিউ দেখুন', 5000);
   impStart(new File([JSON.stringify(all)], 'ladyglamour-live.json', { type: 'application/json' }));
+}
+
+
+/* ---------- ☁ ২য় ImageKit একাউন্ট: নতুন ছবি সেখানে + Cloudinary-র অর্ধেক প্রোডাক্টের ছবি সরানো ---------- */
+function ik2Card() {
+  const c = (D.settings && D.settings.ik2) || {};
+  const cnt = { ik: 0, cl: 0, n: 0 };
+  D.products.forEach(p => (p.images || []).forEach(x => { x = String(x);
+    if (c.id && x.includes('ik.imagekit.io/' + c.id + '/')) cnt.n++;
+    else if (/^https:\/\/ik\.imagekit\.io\//i.test(x)) cnt.ik++;
+    else if (x.includes('res.cloudinary.com/')) cnt.cl++; }));
+  return `<div class="card p-4 mb-3 text-sm"><p class="font-semibold">☁ ২য় ImageKit একাউন্ট (লিমিট বাঁচাতে)</p>
+  <p class="text-xs text-black/60 mt-1">নতুন ImageKit একাউন্টের ID দিন (লিংকে ik.imagekit.io/<b>এই_অংশ</b>)। Private key সার্ভারে (Vercel Environment Variable: IK2_PRIVATE_KEY) থাকবে, এখানে নয়।</p>
+  <div class="flex flex-wrap gap-2 mt-2"><input id="ik2Id" class="inp" style="max-width:220px" placeholder="নতুন ImageKit ID" value="${esc(c.id || '')}"></div>
+  <label class="flex items-center gap-2 text-xs font-semibold mt-2"><input type="checkbox" id="ik2On" ${c.on ? 'checked' : ''}> নতুন ছবি ২য় ImageKit-এ আপলোড হোক</label>
+  <p class="text-xs mt-2 text-black/60">প্রোডাক্টের ছবি এখন: Cloudinary ${bn(cnt.cl)}টি · ImageKit-১ ${bn(cnt.ik)}টি · ImageKit-২ ${bn(cnt.n)}টি</p>
+  <div class="flex flex-wrap gap-2 mt-2"><button class="btn2" data-act="ik2save">💾 সেভ</button><button class="btn2" data-act="ik2test">🧪 টেস্ট আপলোড</button><button class="btn2" data-act="ik2half">⚖ Cloudinary-র অর্ধেক প্রোডাক্টের ছবি ২য় ImageKit-এ সরান</button><button class="btn2" data-act="ik2move">🚚 অন্যভাবে সরান (সংখ্যা বেছে)</button></div>
+  <p id="ik2Stat" class="text-xs font-semibold mt-2"></p></div>`;
+}
+async function ik2Save() {
+  const id = ($('#ik2Id').value || '').trim().replace(/^https?:\/\/ik\.imagekit\.io\//i, '').replace(/\/.*$/, ''), on = $('#ik2On').checked;
+  if (on && !id) return toast('নতুন ImageKit ID দিন');
+  try { await setDoc(doc(db, 'settings', 'main'), { ik2: { id, on } }, { merge: true }); toast('২য় ImageKit সেটিং সেভ হয়েছে ✅'); } catch (e) { toast('সেভ হয়নি: ' + (e.code || e.message)); }
+}
+async function ik2Test() {
+  const st = $('#ik2Stat'); if (st) st.textContent = '⏳ টেস্ট হচ্ছে…';
+  try {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 8; cv.getContext('2d').fillRect(0, 0, 8, 8);
+    const url = await ik2Post({ file: cv.toDataURL('image/png'), fileName: 'test-' + Date.now() + '.png' });
+    if (st) st.textContent = '✅ কাজ করছে: ' + url;
+  } catch (e) { if (st) st.textContent = '❌ হয়নি: ' + (e.message || e) + ' (/api/upload2 ডিপ্লয় হয়েছে? IK2_PRIVATE_KEY ঠিক আছে?)'; }
+}
+async function ik2Move(opt) {
+  opt = opt || {};
+  if (!firstLoad.products || !D.products.length) return toast('প্রোডাক্ট লোড হতে দিন, তারপর আবার চাপুন');
+  const c = (D.settings && D.settings.ik2) || {};
+  const isCl = x => String(x).includes('res.cloudinary.com/');
+  const isIk1 = x => /^https:\/\/ik\.imagekit\.io\//i.test(String(x)) && !(c.id && String(x).includes('ik.imagekit.io/' + c.id + '/'));
+  const sr = opt.half ? '2' : (prompt('কোথা থেকে সরাবেন?\n1 = পুরনো ImageKit এর ছবি\n2 = Cloudinary এর ছবি\n3 = দুটোই', '2') || '').trim();
+  if (!['1', '2', '3'].includes(sr)) return;
+  const pick = x => (sr === '1' && isIk1(x)) || (sr === '2' && isCl(x)) || (sr === '3' && (isIk1(x) || isCl(x)));
+  const all = D.products.filter(p => (p.images || []).some(pick));
+  if (!all.length) return toast('সরানোর মতো কোনো ছবি নেই ✅');
+  const nStr = opt.half ? String(Math.ceil(all.length / 2)) : prompt(all.length + 'টি প্রোডাক্টের ছবি সরানো যায়। এবার কতগুলো সরাবেন? (প্রথমে ছোট সংখ্যা দিয়ে পরীক্ষা করুন)', String(Math.min(50, all.length)));
+  const n = Math.min(Math.max(parseInt(nStr, 10) || 0, 0), all.length); if (!n) return;
+  const todo = all.slice(0, n);
+  if (!confirm(bn(n) + 'টি প্রোডাক্টের ছবি ২য় ImageKit-এ কপি হবে এবং প্রোডাক্টের লিংক বদলে যাবে। পুরনো ছবি এখনই মুছবে না। পেজ বন্ধ করবেন না। শুরু করবেন?')) return;
+  const st = t => { const e = $('#ik2Stat'); if (e) e.textContent = t; };
+  const cache = new Map();
+  const toNew = async src => {
+    if (cache.has(src)) return cache.get(src);
+    let out;
+    try { out = await ik2Post({ url: String(src), fileName: 'azaan-' + Date.now() + '.jpg' }); }   // ImageKit নিজে লিংক থেকে এনে রাখে
+    catch (e1) { try { const r = await fetch(src); if (!r.ok) throw new Error('HTTP ' + r.status); out = await ik2Post({ file: await blobToData(await r.blob()), fileName: 'azaan-' + Date.now() + '.jpg' }); } catch (e2) { throw new Error(e1.message || e2.message); } }
+    cache.set(src, out); return out;
+  };
+  let ok = 0, fail = 0, err = '', done = 0, idx = 0;
+  // স্ক্রিন জাগিয়ে রাখা (Wake Lock): না হলে ফোনের ব্রাউজার স্ক্রিন অফ হলে কাজ থামিয়ে দেয়
+  let wl = null; const getWl = async () => { try { if (navigator.wakeLock && document.visibilityState === 'visible') wl = await navigator.wakeLock.request('screen'); } catch (e) {} };
+  const onVis = () => { if (document.visibilityState === 'visible') getWl(); };
+  document.addEventListener('visibilitychange', onVis); await getWl();
+  if (!wl) st('⚠ এই ব্রাউজারে স্ক্রিন জাগিয়ে রাখা যাচ্ছে না — ফোনের স্ক্রিন লক "কখনো না" করে রাখুন।');
+  const toNewR = async x => { let last; for (let t = 0; t < 3; t++) { try { return await toNew(x); } catch (e) { last = e; await new Promise(r => setTimeout(r, 1500 * (t + 1))); } } throw last; };
+  async function worker() {
+    while (idx < todo.length) {
+      const p = todo[idx++]; const imgs = []; let changed = false;
+      for (const x of p.images) {
+        if (!pick(x)) { imgs.push(x); continue; }
+        try { imgs.push(await toNewR(x)); ok++; changed = true; } catch (e) { fail++; err = e.message; imgs.push(x); }
+      }
+      if (changed) { try { await updateDoc(doc(db, 'products', p.id), { images: imgs }); } catch (e) { err = e.code || e.message; } }
+      st('🚚 সরানো হচ্ছে… ' + bn(++done) + '/' + bn(todo.length));
+      if (fail >= 8 && ok === 0) { idx = todo.length; }   // শুরুতেই সব ব্যর্থ হলে থামো
+    }
+  }
+  await Promise.all([worker(), worker(), worker()]);
+  document.removeEventListener('visibilitychange', onVis); try { wl && await wl.release(); } catch (e) {}
+  st((ok ? '✅ ' : '❌ ') + bn(ok) + 'টি ছবি সরেছে' + (fail ? ` · ${bn(fail)}টি হয়নি (${err}) — আবার চাপুন` : '') + (ok ? ' — ক্যাটালগ আপডেট হচ্ছে…' : ''));
+  if (ok) { try { await syncCatalog(true); } catch (e) {} }
+  toast(bn(ok) + 'টি ছবি ২য় ImageKit-এ সরেছে' + (fail ? ` · ${bn(fail)}টি হয়নি` : ''), 8000);
 }
 
 /* ছবি Cloudinary-তে আনা, শুধু একটা নির্দিষ্ট সাইটের (ডোমেইন) ছবি। যেমন kcbazar এর লিংকের ছবি; ladyglamour বা অন্য কিছু ছোঁয়া হয় না। */
@@ -1742,6 +1837,10 @@ const A = {
   migimgs: migrateImages,
   migext: migrateExternal,
   migdomcld: migDomCld,
+  ik2save: ik2Save,
+  ik2test: ik2Test,
+  ik2move: () => ik2Move(),
+  ik2half: () => ik2Move({ half: true }),
   migkc: () => migKC(),
   migkc10: () => migKC(10),
   clnscan: clnScan, clnkill: clnKill, clnstop: () => { CLN.stop = true; },
