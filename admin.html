@@ -952,7 +952,11 @@ function chunkItems(items) {
   if (cur.length || !chunks.length) chunks.push(cur);
   return { chunks, dropped };
 }
-function schedSync() { clearTimeout(syncTimer); if (catRun) return; syncTimer = setTimeout(() => syncCatalog(false), 2500); }
+function schedSync() { clearTimeout(syncTimer); syncTimer = null; if (catRun) return; syncTimer = setTimeout(() => { syncTimer = null; syncCatalog(false); }, 800); }
+/* সেভের পর ক্যাটালগ আপডেট শেষ হওয়ার আগে পেজ বন্ধ/অ্যাপ বদলালে সাইটে পুরনো ছবি/তথ্য থেকে যেত — এখন সঙ্গে সঙ্গে আপডেট হয়, আর বাকি থাকলে বন্ধ করার আগে সতর্ক করে */
+const syncPending = () => !!syncTimer || syncBusy || syncAgain;
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && syncTimer && !catRun) { clearTimeout(syncTimer); syncTimer = null; syncCatalog(false); } });
+window.addEventListener('beforeunload', e => { if (syncPending() && !catRun) { e.preventDefault(); e.returnValue = 'সাইটের ক্যাটালগ আপডেট হচ্ছে'; return e.returnValue; } });
 async function syncCatalog(force) {
   if (!auth.currentUser || !firstLoad.products) return;
   if (!D.products.length && !hadProducts) return;
@@ -972,9 +976,9 @@ async function syncCatalog(force) {
     for (let k = chunks.length; k < (meta?.count || 0); k++) b.delete(doc(db, 'catalog', 'c' + k));
     b.set(metaRef, { count: chunks.length, hash, total: D.products.length, shown: items.length, updatedAt: serverTimestamp() });
     await b.commit();
-    setSync('✅ ক্যাটালগ আপডেট হয়েছে (' + bn(items.length) + 'টি প্রোডাক্ট, ' + bn(chunks.length) + 'টি ডকুমেন্ট)' + (dropped ? ` ⚠ ${bn(dropped)}টি প্রোডাক্টের ছবি বেশি ভারী, সাইটে দেখাবে না — "পুরনো ছবি Cloudinary-তে সরান" চাপুন` : ''));
+    toast('✅ সাইটে আপডেট হয়েছে — নতুন ভিজিটররা নতুন তথ্য/ছবি দেখবে'); setSync('✅ ক্যাটালগ আপডেট হয়েছে (' + bn(items.length) + 'টি প্রোডাক্ট, ' + bn(chunks.length) + 'টি ডকুমেন্ট)' + (dropped ? ` ⚠ ${bn(dropped)}টি প্রোডাক্টের ছবি বেশি ভারী, সাইটে দেখাবে না — "পুরনো ছবি Cloudinary-তে সরান" চাপুন` : ''));
   } catch (e) {
-    setSync('❌ ক্যাটালগ আপডেট হয়নি: ' + (e.code || e.message) + (e.code === 'permission-denied' ? ' — Firebase Rules এ catalog এর অনুমতি যোগ করুন' : ''));
+    toast('❌ সাইটে আপডেট হয়নি: ' + (e.code || e.message) + ' — প্রোডাক্ট পেজে "এখনই আপডেট করুন" চাপুন', 8000); setSync('❌ ক্যাটালগ আপডেট হয়নি: ' + (e.code || e.message) + (e.code === 'permission-denied' ? ' — Firebase Rules এ catalog এর অনুমতি যোগ করুন' : ''));
   } finally { syncBusy = false; if (syncAgain) { syncAgain = false; schedSync(); } }
 }
 const isExt = x => /^https?:\/\//i.test(String(x)) && !/res\.cloudinary\.com|ik\.imagekit\.io/i.test(String(x));
