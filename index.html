@@ -2104,8 +2104,10 @@ window.azApplyProducts = (docs, force) => {
   }));
   list.forEach((p) => { if (p.variants.length) { const m = p.variants.reduce((a, b) => (b.offer < a.offer ? b : a)); p.offer = m.offer; p.regular = m.regular; } });
   act.forEach((d) => { IMG[numId(d.fid)] = (d.images && d.images[0]) || NO_IMG; });
+  // ছবি নেই এমন প্রোডাক্ট সবার শেষে (ক্যাটাগরি/ব্র্যান্ড লিস্টের শুরুতে না আসে)
+  list.sort((a, b) => ((b.imgs && b.imgs.length ? 1 : 0) - (a.imgs && a.imgs.length ? 1 : 0)));
   PRODUCTS.splice(0, PRODUCTS.length, ...list);
-  BEST_SELLER_IDS = act.filter((d) => secOf(d).includes('best')).map((d) => numId(d.fid));
+  BEST_SELLER_IDS = list.filter((p) => p.groups && p.groups.includes('best')).map((p) => p.id);
   CATS = ['All', ...new Set(list.flatMap((p) => p.cats))];
   if (!CATS.includes(activeCat)) activeCat = 'All';
   const mx = list.length ? Math.max(...list.map(pct)) : 0;
