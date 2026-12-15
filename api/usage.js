@@ -76,6 +76,11 @@ async function cloudinary() {
 }
 
 module.exports = async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+  res.setHeader('Access-Control-Max-Age', '86400');
+  if (req.method === 'OPTIONS') return res.status(204).end();
   res.setHeader('Cache-Control', 'no-store');
   try {
     if (!(await verifyAdmin(req))) return res.status(401).json({ error: 'অনুমতি নেই (লগইন করুন / FIREBASE_PROJECT_ID দিন)' });

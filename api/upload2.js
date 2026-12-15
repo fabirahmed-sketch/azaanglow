@@ -4,6 +4,11 @@
 //   FIREBASE_API_KEY = firebase-config.js এর apiKey
 //   ADMIN_EMAIL      = fabirahmed@gmail.com (না দিলে এটাই ধরা হবে)
 module.exports = async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+  res.setHeader('Access-Control-Max-Age', '86400');
+  if (req.method === 'OPTIONS') return res.status(204).end();
   res.setHeader('Content-Type', 'application/json');
   if (req.method !== 'POST') return res.status(405).end(JSON.stringify({ error: 'POST only' }));
   try {

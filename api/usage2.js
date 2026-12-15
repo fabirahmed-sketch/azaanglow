@@ -2,6 +2,11 @@
 // Environment Variables: IK2_PRIVATE_KEY, FIREBASE_API_KEY, ADMIN_EMAIL (ঐচ্ছিক)
 // লিমিট বদলাতে চাইলে (ঐচ্ছিক): IK2_BW_LIMIT_GB (ডিফল্ট 20), IK2_STORAGE_LIMIT_GB (ডিফল্ট 3)
 module.exports = async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+  res.setHeader('Access-Control-Max-Age', '86400');
+  if (req.method === 'OPTIONS') return res.status(204).end();
   res.setHeader('Content-Type', 'application/json');
   try {
     const PK = process.env.IK2_PRIVATE_KEY, FK = process.env.FIREBASE_API_KEY;
