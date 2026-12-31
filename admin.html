@@ -751,12 +751,24 @@ function productForm(p) {
 function drawImgs() { $('#fImgs').innerHTML = form.images.map((s, i) => `<div class="relative"><img src="${s}" class="w-20 h-24 object-cover rounded-lg border"><button data-act="rmimg" data-i="${i}" class="absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-5 h-5 text-xs">✕</button>${i ? `<button data-act="mainimg" data-i="${i}" class="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px]">মূল করুন</button>` : ''}</div>`).join(''); }
 /* ---------- একসাথে অনেক প্রোডাক্ট: অনেক ছবি একসাথে আপলোড → সিরিয়াল তালিকা → তীরে চাপলে তথ্যের ঘর ---------- */
 let bulk = null;
-const bulkNew = () => ({ img: '', name: '', brand: '', bauto: false, cat: '', shades: '', variants: '', desc: '', regular: '', offer: '', stock: 50, active: true, open: false, uploading: false, saved: false });
+const bulkNew = () => ({ img: '', extra: [], upd: null, pq: '', name: '', brand: '', bauto: false, cat: '', shades: '', variants: '', desc: '', regular: '', offer: '', stock: 50, active: true, open: false, uploading: false, saved: false });
+const bulkOff = it => (it.upd ? it.upd.images.length : 0);
+function bulkPick(it, i) {
+  const imgs = it.upd ? `<div class="flex items-center gap-2"><img src="${esc(th(it.upd.images[0] || it.img, 100))}" class="thumb !w-10 !h-12" alt=""><div class="flex-1 min-w-0"><p class="text-[11px] text-black/55">আগের প্রোডাক্ট আপডেট করছেন</p><p class="text-sm font-semibold leading-snug break-words">${esc(it.upd.name)}</p><p class="text-[11px] text-black/55">আগের ${bn(it.upd.images.length)}টি ছবি থাকবে, নতুন ছবি তার পরে যোগ হবে</p></div><button type="button" class="btn2 !py-1 !px-2 text-xs shrink-0" data-act="bulkclear" data-i="${i}">✕ নতুন হিসেবে</button></div>` : '';
+  if (it.upd) return imgs;
+  const q = String(it.pq || '').trim().toLowerCase();
+  let res = '';
+  if (q) {
+    const w = q.split(/\s+/), m = D.products.filter(p => w.every(x => ((p.name || '') + ' ' + (p.brand || '') + ' ' + (p.cat || '')).toLowerCase().includes(x))).slice(0, 8);
+    res = m.length ? `<div class="mt-1.5 border rounded-lg bg-white max-h-56 overflow-y-auto">${m.map(p => `<button type="button" class="w-full text-left flex items-center gap-2 p-1.5 border-b last:border-0" data-act="bulkuse" data-i="${i}" data-id="${p.id}"><img src="${esc(th(p.images?.[0] || '', 80))}" class="w-8 h-10 object-cover rounded bg-gray-100 shrink-0" alt="" loading="lazy" decoding="async"><span class="flex-1 min-w-0 text-xs leading-snug">${esc(p.name)}<br><span class="text-black/50">${esc(p.cat || '')}${+p.offer ? ' · ' + tk(p.offer) : ''} · ${bn((p.images || []).length)}টি ছবি</span></span></button>`).join('')}</div>` : '<p class="text-xs text-black/50 mt-1">কিছু পাওয়া যায়নি</p>';
+  }
+  return `<label class="block text-xs font-semibold">আগের প্রোডাক্ট আপডেট করবেন? <span class="font-normal text-black/50">(ঐচ্ছিক — নাম লিখে নিচের তালিকা থেকে বেছে নিন; না বাছলে নতুন প্রোডাক্ট হবে)</span><input class="inp mt-1" data-in="bulkpick" data-i="${i}" value="${esc(it.pq || '')}" placeholder="🔍 প্রোডাক্টের নাম / ব্র্যান্ড লিখে খুঁজুন…" autocomplete="off"></label>${res}`;
+}
 const bulkCats = () => [...new Set([...allCats(), ...D.products.map(x => x.cat).filter(Boolean)])];
 function bulkForm() {
   if (!bulk) bulk = { items: [] };
   openModal(`<div class="flex items-center gap-2 mb-1"><h2 class="font-bold text-lg mr-auto">🖼️ একসাথে অনেক প্রোডাক্ট</h2><button class="btn2 !py-1 !px-3" data-act="close">✕</button></div>
-  <p class="text-xs text-black/60 mb-3">একসাথে অনেক ছবি বাছুন। ছবিগুলো সিরিয়াল অনুযায়ী নিচে আসবে। প্রতিটা ছবির পাশের <b>→</b> তীরে চাপ দিলে সেই ছবির প্রোডাক্টের নাম, ব্র্যান্ড, ক্যাটাগরি, শেড, ভ্যারিয়েন্ট, ক্যাপশন ও দাম বসানোর ঘর খুলবে। সব শেষে "সব সেভ করুন" চাপুন।</p>
+  <p class="text-xs text-black/60 mb-3">একসাথে অনেক ছবি বাছুন। ছবিগুলো সিরিয়াল অনুযায়ী নিচে আসবে। প্রতিটা ছবির পাশের <b>→</b> তীরে চাপ দিলে সেই ছবির প্রোডাক্টের নাম, ব্র্যান্ড, ক্যাটাগরি, শেড, ভ্যারিয়েন্ট, ক্যাপশন ও দাম বসানোর ঘর খুলবে। সেখানে <b>আগের প্রোডাক্ট আপডেট</b> বাছলে নতুন প্রোডাক্ট না বানিয়ে ওই প্রোডাক্টে ছবি যোগ ও তথ্য বদল হবে। <b>আরও ছবি যোগ</b> করে একটি প্রোডাক্টে অনেক ছবি দেওয়া যাবে। সব শেষে "সব সেভ করুন" চাপুন।</p>
   <div class="flex flex-wrap gap-2 mb-3"><label class="btn cursor-pointer">📷 ছবি বাছুন (একসাথে অনেক)<input type="file" accept="image/*" multiple class="hidden" data-in="bulkimgs"></label><span id="bulkStat" class="text-xs text-black/60 self-center"></span></div>
   <div id="bulkList" class="bulk-list space-y-2"></div>
   <div class="flex flex-wrap gap-2 mt-4"><button class="btn flex-1" data-act="bulksave">সব সেভ করুন</button><button class="btn2" data-act="close">বাতিল</button></div>
@@ -768,6 +780,7 @@ function drawBulk() {
   const st = $('#bulkStat'); if (st) st.textContent = bulk.items.length ? bn(bulk.items.length) + 'টি ছবি · ' + bn(bulk.items.filter(x => x.saved).length) + 'টি সেভ হয়েছে' : 'এখনো কোনো ছবি নেই';
   if (!bulk.items.length) { box.innerHTML = '<p class="text-sm text-black/50 text-center py-6">উপরের বাটনে চাপ দিয়ে ছবি বাছুন</p>'; return; }
   const dl = (it, i) => it.open ? `<div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t">
+      <div class="col-span-2 rounded-xl border p-2 bg-black/[.02]">${bulkPick(it, i)}</div>
       <label class="col-span-2 text-xs font-semibold">প্রোডাক্টের নাম<input class="inp mt-1" data-in="bulkf" data-i="${i}" data-k="name" value="${esc(it.name)}" placeholder="ব্র্যান্ডের নাম সহ লিখুন (ব্র্যান্ড নিজে থেকে বসবে)"></label>
       <label class="text-xs font-semibold">ব্র্যান্ড<input class="inp mt-1" data-in="bulkf" data-i="${i}" data-k="brand" list="brands" value="${esc(it.brand)}" placeholder="ঐচ্ছিক"></label>
       <label class="text-xs font-semibold">ক্যাটাগরি<input class="inp mt-1" data-in="bulkf" data-i="${i}" data-k="cat" list="cats" value="${esc(it.cat)}" placeholder="যেমন: Face"></label>
@@ -778,10 +791,11 @@ function drawBulk() {
       <label class="col-span-2 text-xs font-semibold">শেড <span class="font-normal text-black/50">(প্রতি লাইনে একটি: নাম | রঙের কোড)</span><textarea rows="2" class="inp mt-1" data-in="bulkf" data-i="${i}" data-k="shades" placeholder="01 Ivory | #F3D9C4&#10;02 Beige">${esc(it.shades)}</textarea></label>
       <label class="col-span-2 text-xs font-semibold">ভ্যারিয়েন্ট <span class="font-normal text-black/50">(প্রতি লাইনে একটি: নাম | দাম | আগের দাম)</span><textarea rows="2" class="inp mt-1" data-in="bulkf" data-i="${i}" data-k="variants" placeholder="100 ml | 450 | 550&#10;150 ml | 650 | 750">${esc(it.variants)}</textarea></label>
       <label class="col-span-2 text-xs font-semibold">ক্যাপশন <span class="font-normal text-black/50">(প্রতি লাইনে একটি পয়েন্ট)</span><textarea rows="3" class="inp mt-1" data-in="bulkf" data-i="${i}" data-k="desc" placeholder="ছোট বিবরণ লিখুন">${esc(it.desc)}</textarea></label>
+      <div class="col-span-2"><p class="text-xs font-semibold mb-1">আরও ছবি (ঐচ্ছিক) <span class="font-normal text-black/50">প্রথম ছবি মূল ছবি; নিচে লেখা নম্বরই ভ্যারিয়েন্ট/শেডে "ছবির নম্বর" হিসেবে লিখবেন</span></p><div class="flex gap-2 flex-wrap">${it.img ? `<div class="relative"><img src="${esc(th(it.img, 160))}" class="w-16 h-20 object-cover rounded-lg border" alt=""><span class="absolute top-0 left-0 bg-black/60 text-white text-[10px] px-1.5 rounded-br-lg">${bn(bulkOff(it) + 1)}</span></div>` : ''}${(it.extra || []).map((x, j) => `<div class="relative"><img src="${esc(th(x, 160))}" class="w-16 h-20 object-cover rounded-lg border" alt=""><span class="absolute top-0 left-0 bg-black/60 text-white text-[10px] px-1.5 rounded-br-lg">${bn(bulkOff(it) + j + 2)}</span><button type="button" data-act="bulkrmx" data-i="${i}" data-j="${j}" class="absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-5 h-5 text-xs" aria-label="ছবি বাদ দিন">✕</button></div>`).join('')}</div><label class="btn2 inline-block mt-1.5 !py-1 !px-2 text-xs cursor-pointer">➕ আরও ছবি যোগ<input type="file" accept="image/*" multiple class="hidden" data-in="bulkextra" data-i="${i}"></label></div>
     </div>` : '';
   box.innerHTML = bulk.items.map((it, i) => {
     const thumb = it.img ? `<img src="${esc(it.uploading ? it.img : th(it.img, 160))}" class="thumb" alt="" loading="lazy" decoding="async">` : '<div class="thumb grid place-items-center text-[10px] text-black/40 text-center px-1">আপলোড হচ্ছে…</div>';
-    const title = it.uploading ? 'আপলোড হচ্ছে…' : (it.name.trim() || 'নাম দেওয়া হয়নি — তীরে চাপুন');
+    const title = it.uploading ? 'আপলোড হচ্ছে…' : (it.upd ? '✏️ ' + it.upd.name : (it.name.trim() || 'নাম দেওয়া হয়নি — তীরে চাপুন'));
     return `<div class="bulk-item ${it.open ? 'open' : ''}" data-bi="${i}">
       <div class="flex items-center gap-2">
         <span class="w-5 text-center text-xs font-bold text-black/45 shrink-0">${bn(i + 1)}</span>${thumb}
@@ -1811,6 +1825,18 @@ const A = {
   bulknew: () => { bulk = { items: [] }; bulkForm(); },
   bulktog: b => { const it = bulk && bulk.items[+b.dataset.i]; if (!it) return; it.open = !it.open; drawBulk(); },
   bulkrm: b => { if (!bulk) return; bulk.items.splice(+b.dataset.i, 1); drawBulk(); },
+  bulkrmx: b => { const it = bulk && bulk.items[+b.dataset.i]; if (!it) return; it.extra.splice(+b.dataset.j, 1); drawBulk(); },
+  bulkuse: b => {
+    const it = bulk && bulk.items[+b.dataset.i], p = D.products.find(x => x.id === b.dataset.id); if (!it || !p) return;
+    it.upd = { id: p.id, name: p.name || '', images: (p.images || []).filter(Boolean) }; it.pq = '';
+    it.name = p.name || ''; it.brand = p.brand || ''; it.bauto = false; it.cat = p.cat || '';
+    it.regular = p.regular ?? ''; it.offer = p.offer ?? p.regular ?? ''; it.stock = p.stock ?? 0; it.active = p.active !== false;
+    it.desc = String(p.desc ?? p.description ?? '');
+    it.shades = (p.shades || []).map(x => x.name + (x.color || x.img ? ' | ' + (x.color || '') + (x.img ? ' | ' + x.img : '') : '')).join('\n');
+    it.variants = (p.variants || []).map(v => v.name + ' | ' + v.offer + (v.img ? ' | ' + ((v.regular && v.regular != v.offer) ? v.regular : v.offer) + ' | ' + v.img : (v.regular && v.regular != v.offer ? ' | ' + v.regular : ''))).join('\n');
+    drawBulk();
+  },
+  bulkclear: b => { const it = bulk && bulk.items[+b.dataset.i]; if (!it) return; it.upd = null; it.pq = ''; drawBulk(); },
   bulksave: async b => {
     if (!bulk || !bulk.items.length) return toast('আগে ছবি বাছুন');
     const todo = bulk.items.filter(x => !x.saved);
@@ -1830,12 +1856,15 @@ const A = {
         if (!it.img) continue;
         toast('সেভ হচ্ছে… (' + bn(done + 1) + '/' + bn(todo.length) + ')', 4000);
         const cat = it.cat.trim();
+        const imgs = [...(it.upd ? it.upd.images : []), it.img, ...(it.extra || []).filter(Boolean)];
+        if (imgs.join('').length > 950000) return toast('ছবি ' + bn(done + 1) + ' এর ছবি অনেক বড় — কিছু ছবি বাদ দিন');
         const variants = cleanVariants(it.variants.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [n, o, r, im] = l.split('|').map(x => x.trim()); return { name: n, offer: o, regular: r, img: im }; }));
-        const d = { name: it.name.trim(), brand: canonBrand(it.brand) || detectBrand(it.name), cat, ...secFields([]), featCats: cat ? [cat] : [], regular: +it.regular, offer: +it.offer, stock: +it.stock || 0, desc: it.desc.trim(), active: it.active !== false, images: [it.img],
+        const d = { name: it.name.trim(), brand: canonBrand(it.brand) || detectBrand(it.name), cat, regular: +it.regular, offer: +it.offer, stock: +it.stock || 0, desc: it.desc.trim(), active: it.active !== false,
           shades: cleanShades(it.shades.split('\n').map(l => l.trim()).filter(Boolean)), variants };
         if (variants.length) { const m = variants.reduce((a, c) => c.offer < a.offer ? c : a); d.offer = m.offer; d.regular = m.regular; }
         if (!d.regular) d.regular = d.offer;
-        await addDoc(collection(db, 'products'), { ...clean(d), createdAt: serverTimestamp() });
+        if (it.upd) await updateDoc(doc(db, 'products', it.upd.id), clean({ ...d, images: imgs, edited: true, editedAt: Date.now() }));
+        else await addDoc(collection(db, 'products'), { ...clean({ ...d, ...secFields([]), featCats: cat ? [cat] : [], images: imgs }), createdAt: serverTimestamp() });
         it.saved = true; it.open = false; done++; drawBulk();
       }
       const left = bulk.items.filter(x => !x.saved).length;
@@ -1848,6 +1877,7 @@ const A = {
   catmore: b => { const k = b.dataset.cat, at = document.querySelector('[data-in=catq][data-cat="' + CSS.escape(k) + '"]'); catLim[k] = (catLim[k] || 30) + 60; if (at) catQ[k] = at.value; render(); const n = document.querySelector('[data-in=catq][data-cat="' + CSS.escape(k) + '"]'); if (n) n.focus(); },
   brandadd2: b => { const k = b.dataset.brand, p = D.products.find(x => x.id === b.dataset.id); brandQ[k] = ''; if (p) setBrand(p, k); },
   brandmore: b => { const k = b.dataset.brand, sel = '[data-in=brandq][data-brand="' + CSS.escape(k) + '"]', at = document.querySelector(sel); brandLim[k] = (brandLim[k] || 30) + 60; if (at) brandQ[k] = at.value; render(); const n = document.querySelector(sel); if (n) n.focus(); },
+  pnew: () => productForm(),
   pedit: b => productForm(D.products.find(p => p.id === b.dataset.id)),
   pdel: async b => { if (confirm('এই প্রোডাক্ট ডিলিট করবেন?')) { await deleteDoc(doc(db, 'products', b.dataset.id)); toast('ডিলিট হয়েছে'); } },
   secadd: b => { const k = b.dataset.sec, id = $('#add-' + k)?.value; if (!id) return toast('আগে প্রোডাক্ট বেছে নিন'); const p = D.products.find(x => x.id === id); if (p) setSections(p, [...secOf(p).filter(x => x !== k), k]); },
@@ -2156,6 +2186,10 @@ document.addEventListener('input', e => {
   const t = e.target, k = t.dataset.in;
   if (k === 'catq') { const c = t.dataset.cat; catQ[c] = t.value; deb('cq' + c, () => catResults(c), 160); }
   if (k === 'brandq') { const b = t.dataset.brand; brandQ[b] = t.value; deb('bq' + b, () => brandResults(b), 160); }
+  if (k === 'bulkpick' && bulk) {
+    const it = bulk.items[+t.dataset.i]; if (!it) return; it.pq = t.value; const ii = t.dataset.i;
+    deb('bp' + ii, () => { const s = '[data-in="bulkpick"][data-i="' + ii + '"]', n0 = document.querySelector(s), p = n0 ? n0.selectionStart : 0; drawBulk(); const n = document.querySelector(s); if (n) { n.focus(); n.setSelectionRange(p, p); } }, 160);
+  }
   if (k === 'bulkf' && bulk) {
     const it = bulk.items[+t.dataset.i]; if (!it) return;
     const f = t.dataset.k; it[f] = t.type === 'checkbox' ? t.checked : t.value;
@@ -2167,7 +2201,21 @@ document.addEventListener('input', e => {
   }
 });
 document.addEventListener('change', async e => {
-  const t = e.target; if (t.dataset.in !== 'bulkimgs') return;
+  const t = e.target;
+  if (t.dataset.in === 'bulkextra') {
+    const it = bulk && bulk.items[+t.dataset.i], files = [...t.files]; t.value = ''; if (!it || !files.length) return;
+    if (!it.extra) it.extra = [];
+    let ok = 0, fail = '';
+    for (let j = 0; j < files.length; j++) {
+      if (it.extra.length >= 15) break;
+      toast('ছবি আপলোড হচ্ছে… (' + bn(j + 1) + '/' + bn(files.length) + ')', 4000);
+      try { it.extra.push(await uploadImg(files[j])); ok++; } catch (er) { fail = er.message || String(er); }
+      drawBulk();
+    }
+    drawBulk(); toast(fail ? (ok ? bn(ok) + 'টি হয়েছে, বাকিগুলো হয়নি: ' : 'আপলোড হয়নি: ') + fail : bn(ok) + 'টি ছবি যোগ হয়েছে ✅', 4000);
+    return;
+  }
+  if (t.dataset.in !== 'bulkimgs') return;
   const files = [...t.files]; t.value = ''; if (!files.length) return;
   if (!bulk) bulk = { items: [] };
   const mine = files.map(f => { const it = bulkNew(); it.uploading = true; try { it.img = URL.createObjectURL(f); } catch (x) {} bulk.items.push(it); return it; });
