@@ -73,6 +73,65 @@
   .rel-card { flex:0 0 var(--rw,46%); margin-right:12px; min-width:0; }
   #relCar { -webkit-overflow-scrolling:touch; }
   #relCar img { -webkit-user-drag:none; user-select:none; }
+/* ক্যাটাগরি আইকন ছোট — Shop By Brands-এর কার্ডের মতো (index.html-এর </style> এর আগে বসাবে) */
+#categoryGrid { gap: .5rem; }
+#categoryGrid > a,
+#categoryGrid > button {
+  width: calc(31% - .5rem) !important;
+  padding: .5rem;
+  border-radius: .75rem;
+  border: 1px solid rgba(0, 0, 0, .1);
+  background: #fff;
+  transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease;
+}
+#categoryGrid > a:hover,
+#categoryGrid > button:hover {
+  border-color: #8fdfc9;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, .1), 0 4px 6px -4px rgba(0, 0, 0, .1);
+  transform: translateY(-4px);
+}
+#categoryGrid > a > div,
+#categoryGrid > button > div {
+  aspect-ratio: auto !important;
+  height: 3.5rem;
+  width: 100% !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: .5rem !important;
+  background: #fff !important;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+#categoryGrid > a > div img,
+#categoryGrid > button > div img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: .15rem;
+}
+#categoryGrid > a > div > svg { width: 2.25rem; height: 2.25rem; }
+#categoryGrid > button > div > svg {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: .45rem;
+  border-radius: 9999px;
+  background: #8fdfc9;
+}
+#categoryGrid > a > p,
+#categoryGrid > button > p { margin-top: .25rem; font-size: .75rem; line-height: 1.2; }
+#categoryGrid > a > span,
+#categoryGrid > button > span { margin-top: .25rem; font-size: 10px; }
+@media (min-width: 640px) {
+  #categoryGrid > a, #categoryGrid > button { width: calc(19% - .5rem) !important; }
+  #categoryGrid > a > div, #categoryGrid > button > div { height: 4rem; }
+  #categoryGrid > a > p, #categoryGrid > button > p { font-size: .875rem; }
+}
+@media (min-width: 1024px) {
+  #categoryGrid > a, #categoryGrid > button { width: calc(13% - .5rem) !important; }
+  #categoryGrid > a > div, #categoryGrid > button > div { height: 4.5rem; }
+}
+
 </style>
 <!-- Meta Pixel Code -->
 <script>
@@ -2398,5 +2457,6 @@ try {
   visit();
 } catch (e) { console.warn('Firebase unavailable', e); }
 </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"edd0c47c6a254954a191049eb4eb9b16","r":1,"spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>

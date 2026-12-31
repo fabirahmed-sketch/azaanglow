@@ -14,13 +14,43 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>body{font-family:'Noto Sans Bengali',system-ui,sans-serif;background:#f4f7ee;color:#14160f}
-.inp{width:100%;border:1px solid #d4d8cc;border-radius:.6rem;padding:.55rem .75rem;background:#fff;font-size:.9rem}
-.inp:focus{outline:2px solid #8dc63f;border-color:#8dc63f}
-.btn{background:#8dc63f;color:#14160f;font-weight:700;border-radius:.6rem;padding:.55rem 1rem;font-size:.9rem}
-.btn:hover{background:#14160f;color:#fff}.btn2{border:1px solid #c9cfbd;border-radius:.6rem;padding:.45rem .8rem;font-size:.85rem;background:#fff}
-.btn2:hover{border-color:#14160f}.red{color:#b91c1c}.card{background:#fff;border:1px solid #e3e7da;border-radius:1rem}
-.tab.on{background:#14160f;color:#fff}img[data-g]{cursor:pointer}</style>
-</head>
+<style>
+*{-webkit-tap-highlight-color:transparent}
+body{font-family:'Noto Sans Bengali',system-ui,sans-serif;background:radial-gradient(1100px 480px at 8% -10%,#e9f7cf 0,transparent 60%),radial-gradient(900px 420px at 100% 0,#d9f3e7 0,transparent 55%),#f4f7f0;color:#14160f;min-height:100vh}
+header{background:rgba(255,255,255,.84)!important;backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid rgba(20,22,15,.07)!important;box-shadow:0 6px 24px -20px rgba(20,22,15,.5)}
+.card{background:#fff;border:1px solid #e8ede0;border-radius:1.15rem;box-shadow:0 1px 2px rgba(20,22,15,.04),0 12px 30px -26px rgba(20,22,15,.5)}
+.inp{width:100%;border:1px solid #d9ded0;border-radius:.8rem;padding:.58rem .8rem;background:#fff;font-size:.9rem;transition:border-color .15s,box-shadow .15s,background .15s}
+.inp:hover{border-color:#b9c3a8}
+.inp:focus{outline:none;border-color:#8dc63f;box-shadow:0 0 0 3px rgba(141,198,63,.25);background:#fff}
+textarea.inp{line-height:1.55}
+.btn{background:linear-gradient(180deg,#9ad24a,#8dc63f);color:#101a0a;font-weight:700;border-radius:.8rem;padding:.58rem 1.05rem;font-size:.9rem;border:1px solid #7fb534;box-shadow:0 6px 14px -8px rgba(112,160,48,.8);transition:transform .12s,box-shadow .15s,background .15s}
+.btn:hover{background:linear-gradient(180deg,#14160f,#242a1b);color:#fff;transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn:disabled,.btn2:disabled{opacity:.55;pointer-events:none}
+.btn2{border:1px solid #d5dcc8;border-radius:.8rem;padding:.45rem .8rem;font-size:.85rem;background:#fff;font-weight:600;transition:border-color .15s,background .15s,transform .12s,box-shadow .15s}
+.btn2:hover{border-color:#8dc63f;background:#f6fbee;box-shadow:0 4px 12px -8px rgba(20,22,15,.4)}
+.btn2:active{transform:scale(.97)}
+.red{color:#c02626}
+.tab{border-color:#dde4d2!important;border-radius:999px!important;background:#fff;font-weight:600;transition:background .15s,color .15s,border-color .15s,box-shadow .15s;white-space:nowrap}
+.tab:hover{border-color:#8dc63f!important;background:#f6fbee}
+.tab.on{background:linear-gradient(180deg,#1c2115,#14160f)!important;color:#fff!important;border-color:#14160f!important;box-shadow:0 6px 14px -8px rgba(20,22,15,.7)}
+#tabs{padding-top:.15rem;scrollbar-width:none}
+#tabs::-webkit-scrollbar{display:none}
+img[data-g]{cursor:pointer}
+#modal{background:rgba(12,16,8,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:fadeIn .16s ease-out}
+#modalBox{box-shadow:0 30px 80px -30px rgba(0,0,0,.55);animation:pop .2s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+#toast{box-shadow:0 12px 30px -10px rgba(0,0,0,.5);animation:pop .18s ease-out;max-width:92vw;text-align:center}
+.bulk-item{border:1px solid #e6ecdc;border-radius:1rem;background:#fff;padding:.6rem;transition:border-color .15s,box-shadow .15s}
+.bulk-item.open{border-color:#a6d45f;box-shadow:0 10px 26px -20px rgba(90,140,30,.8)}
+.bulk-arrow{width:2.2rem;height:2.2rem;border-radius:999px;display:grid;place-items:center;font-weight:800;background:#eef7df;color:#2f4a12;border:1px solid #cfe6a8;transition:transform .2s,background .15s;flex:none;cursor:pointer}
+.bulk-item.open .bulk-arrow{transform:rotate(90deg);background:#8dc63f;color:#101a0a}
+.bulk-list{max-height:60vh;overflow-y:auto;overflow-x:hidden;padding:2px}
+.thumb{width:3.25rem;height:4rem;object-fit:cover;border-radius:.6rem;background:#f0f3ea;flex:none;border:1px solid #e6ecdc}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#cbd5bd;border-radius:999px}::-webkit-scrollbar-track{background:transparent}
+@media (max-width:640px){.card{border-radius:1rem}#modalBox{padding:1rem!important}}
+</style>
 <body>
 <div id="login" class="min-h-screen grid place-items-center p-4">
   <form id="loginForm" class="card p-6 w-full max-w-sm space-y-3">
@@ -90,10 +120,10 @@ function listen(name, ord) {
     D[name] = s.docs.map(d => ({ ...d.data(), id: d.id }));
     if (name === 'reviews' && firstLoad.reviews && s.docChanges().some(c => c.type === 'added' && c.doc.data().status === 'pending')) toast('📝 নতুন রিভিউ এসেছে (অনুমোদনের অপেক্ষায়)');
     if (name === 'orders' && firstLoad.orders && soundOn && s.docChanges().some(c => c.type === 'added')) { beep(); toast('🛒 নতুন অর্ডার এসেছে!'); }
-    firstLoad[name] = true; if (name === 'products') { hadProducts ||= D.products.length > 0; schedSync(); } render(); autoBestRun();
+    firstLoad[name] = true; if (name === 'products') { hadProducts ||= D.products.length > 0; schedSync(); } schedRender(); autoBestRun();
   }, err => toast('ডাটা লোড হয়নি: ' + err.code)));
 }
-function listenSettings() { unsubs.push(onSnapshot(doc(db, 'settings', 'main'), s => { D.settings = s.data() || {}; render(); autoBestRun(); })); }
+function listenSettings() { unsubs.push(onSnapshot(doc(db, 'settings', 'main'), s => { D.settings = s.data() || {}; schedRender(); autoBestRun(); })); }
 function beep() { try { const c = new AudioContext(), o = c.createOscillator(); o.connect(c.destination); o.frequency.value = 880; o.start(); setTimeout(() => { o.stop(); c.close(); }, 350); } catch {} }
 
 /* ---------- Image helper (ছবি ছোট করে Firestore এ রাখা হয়, আলাদা স্টোরেজ লাগে না) ---------- */
@@ -229,6 +259,19 @@ const closeModal = () => $('#modal').classList.add('hidden');
 $('#modal').addEventListener('mousedown', e => { if (e.target.id === 'modal') closeModal(); });
 
 /* ---------- Views ---------- */
+let _rTimer = 0;
+function schedRender() { if (_rTimer) return; _rTimer = setTimeout(() => { _rTimer = 0; render(); }, 40); }
+let _pIdx = null;
+function pIdx() {   /* প্রোডাক্ট → ক্যাটাগরি ও ব্র্যান্ডের তালিকা একবারই বানানো হয়, বারবার পুরো তালিকা ছাঁকা লাগে না */
+  if (_pIdx && _pIdx.src === D.products) return _pIdx;
+  const byCat = new Map(), byBrand = new Map();
+  D.products.forEach(p => {
+    catsOf(p).forEach(c => { let l = byCat.get(c); if (!l) byCat.set(c, l = []); l.push(p); });
+    const b = brandOf(p); let l = byBrand.get(b); if (!l) byBrand.set(b, l = []); l.push(p);
+  });
+  _pIdx = { src: D.products, byCat, byBrand };
+  return _pIdx;
+}
 function render() {
   if (!LIGHT_TABS.includes(tab)) ensureProducts();
   $('#tabs').innerHTML = TABS.map(([k, n]) => `<button data-act="tab" data-v="${k}" class="tab shrink-0 px-3 py-1.5 rounded-full border bg-white ${tab === k ? 'on' : ''}">${n}${k === 'reviews' && D.reviews.filter(r => r.status === 'pending').length ? ` (${bn(D.reviews.filter(r => r.status === 'pending').length)})` : ''}${k === 'orders' && D.orders.filter(o => o.status === 'pending').length ? ` (${bn(D.orders.filter(o => o.status === 'pending').length)})` : ''}</button>`).join('');
@@ -487,22 +530,31 @@ const catEnt = k => { const c = catCfg().find(x => x.name === k); return { name:
 const catOrdered = () => { const all = allCats(), cf = catCfg().map(c => c.name).filter(n => all.includes(n)); return [...new Set([...cf, ...all])]; };
 const saveCatCfg = async arr => { try { await setDoc(doc(db, 'settings', 'main'), { catCfg: arr }, { merge: true }); toast('ক্যাটাগরি আপডেট হয়েছে ✅'); } catch (e) { toast('আপডেট হয়নি: ' + e.code); } };
 const catPatch = (k, patch) => saveCatCfg(catOrdered().map(n => n === k ? { ...catEnt(n), ...patch } : catEnt(n)));
+let catQ = {}, catLim = {};
+const catMatch = (p, q) => { const h = ((p.name || '') + ' ' + (p.brand || '') + ' ' + (p.cat || '')).toLowerCase(); return q.split(/\s+/).every(w => h.includes(w)); };
+function catResults(k) {
+  const q = (catQ[k] || '').trim().toLowerCase(), box = document.getElementById('cres-' + k); if (!box) return;
+  if (!q) { box.innerHTML = ''; return; }
+  const inSet = new Set((pIdx().byCat.get(k) || []).map(p => p.id));
+  const m = D.products.filter(p => !inSet.has(p.id) && catMatch(p, q)).slice(0, 12);
+  box.innerHTML = m.length ? `<div class="border rounded-xl overflow-hidden">${m.map(p => `<div class="flex items-center gap-2 p-1.5 border-b last:border-0"><img src="${esc(th(p.images?.[0] || '', 100))}" loading="lazy" decoding="async" class="w-9 h-11 object-cover rounded-lg bg-gray-100 shrink-0" alt=""><p class="flex-1 min-w-0 text-sm leading-snug">${esc(p.name)}</p><button class="btn !py-1 !px-2.5 text-xs shrink-0" data-act="catadd2" data-id="${p.id}" data-cat="${esc(k)}">+ যোগ</button></div>`).join('')}</div>` : '<p class="text-xs text-black/50 p-2">কিছু পাওয়া যায়নি (বা আগে থেকেই এই ক্যাটাগরিতে আছে)</p>';
+}
 function vCats() {
-  const byName = (x, y) => (x.name || '').localeCompare(y.name || '');
+  const idx = pIdx(), cfg = new Map(catCfg().map(c => [c.name, c])), all = allCats(), cust = customCats();
   return `<h2 class="font-bold text-lg mt-8 mb-1">ফিচারড ক্যাটাগরি (ওয়েবসাইটের গোল আইকন)</h2>
   <p class="text-xs text-black/60 mb-3">ওয়েবসাইটের "Featured Categories" এর প্রতিটি আইকনে কোন কোন প্রোডাক্ট থাকবে তা এখান থেকে যোগ বা বাদ দিন। একটি প্রোডাক্ট একাধিক ক্যাটাগরিতে রাখা যায়। ক্যাটাগরিতে কোনো প্রোডাক্ট না থাকলে আইকনটি সাইটে দেখাবে না। (বাদ দিলে প্রোডাক্ট ডিলিট হয় না।)</p>
   <div class="card p-3 mb-3 flex gap-2"><input id="newCat" class="inp" maxlength="30" placeholder="নতুন ক্যাটাগরির নাম (ইংরেজিতে, যেমন: Hair Oil)"><button class="btn shrink-0" data-act="catnew">+ নতুন ক্যাটাগরি</button></div>
   <div class="grid md:grid-cols-3 gap-3">${catOrdered().map((k, i) => {
-    const inC = D.products.filter(p => catsOf(p).includes(k)).sort(byName);
-    const out = D.products.filter(p => !catsOf(p).includes(k)).sort(byName);
-    const isCustom = customCats().includes(k) && !inC.length;
-    return `<div class="card p-3"><div class="flex justify-between items-center mb-2 gap-2"><h3 class="font-bold break-words min-w-0">${esc(k)}</h3><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-black/10 shrink-0">${bn(inC.length)}টি</span></div>
-    <div class="flex items-center gap-2 mb-2">${catEnt(k).icon ? `<img src="${esc(th(catEnt(k).icon, 100))}" loading="lazy" class="h-10 w-10 object-cover rounded-full bg-gray-50" alt="">` : '<span class="text-xs text-black/50">আইকন নেই / বিল্ট-ইন</span>'}<label class="btn2 !py-1 !px-2 text-xs cursor-pointer">আইকন<input type="file" accept="image/*" class="hidden" data-in="caticon" data-cat="${esc(k)}"></label>${catEnt(k).icon ? `<button class="btn2 red !py-1 !px-2 text-xs" data-act="caticonrm" data-cat="${esc(k)}">আইকন সরান</button>` : ''}</div>
-    <div class="flex gap-1.5 mb-2"><button class="btn2 !py-1 !px-2 text-xs" data-act="catup" data-cat="${esc(k)}">↑</button><button class="btn2 !py-1 !px-2 text-xs" data-act="catdown" data-cat="${esc(k)}">↓</button><button class="btn2 !py-1 !px-2 text-xs" data-act="cathide" data-cat="${esc(k)}">${catEnt(k).hidden ? 'সাইটে দেখান' : 'সাইটে লুকান'}</button></div>
+    const inC = (idx.byCat.get(k) || []).slice().sort((x, y) => (x.name || '').localeCompare(y.name || ''));
+    const c = cfg.get(k) || {}, hid = !!c.hidden, icon = c.icon || '';
+    const isCustom = cust.includes(k) && !inC.length, lim = catLim[k] || 30, shown = inC.slice(0, lim);
+    return `<div class="card p-3"><div class="flex justify-between items-center mb-2 gap-2"><h3 class="font-bold break-words min-w-0">${esc(k)}${hid ? ' <span class="text-xs red">(লুকানো)</span>' : ''}</h3><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-black/10 shrink-0">${bn(inC.length)}টি</span></div>
+    <div class="flex items-center gap-2 mb-2">${icon ? `<img src="${esc(th(icon, 100))}" loading="lazy" class="h-10 w-10 object-cover rounded-full bg-gray-50" alt="">` : '<span class="text-xs text-black/50">আইকন নেই / বিল্ট-ইন</span>'}<label class="btn2 !py-1 !px-2 text-xs cursor-pointer">আইকন<input type="file" accept="image/*" class="hidden" data-in="caticon" data-cat="${esc(k)}"></label>${icon ? `<button class="btn2 red !py-1 !px-2 text-xs" data-act="caticonrm" data-cat="${esc(k)}">আইকন সরান</button>` : ''}</div>
+    <div class="flex gap-1.5 mb-2"><button class="btn2 !py-1 !px-2 text-xs" data-act="catup" data-cat="${esc(k)}">↑</button><button class="btn2 !py-1 !px-2 text-xs" data-act="catdown" data-cat="${esc(k)}">↓</button><button class="btn2 !py-1 !px-2 text-xs" data-act="cathide" data-cat="${esc(k)}">${hid ? 'সাইটে দেখান' : 'সাইটে লুকান'}</button></div>
     <div class="flex gap-1.5 mb-2 items-center"><input readonly class="inp !py-1 text-xs" dir="ltr" value="${esc(location.origin + '/category/' + encodeURIComponent(k))}" onfocus="this.select()"><button class="btn2 !py-1 !px-2 text-xs shrink-0" data-act="catlink" data-cat="${esc(k)}">🔗 লিংক কপি</button></div>
-    <div class="flex gap-2 mb-2"><select id="cmv-${i}" class="inp"><option value="">ট্রান্সফারের ক্যাটাগরি…</option>${allCats().filter(x => x !== k).map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select>${inC.length ? `<button class="btn2 shrink-0 text-xs" data-act="catmoveall" data-i="${i}" data-cat="${esc(k)}" aria-label="সব প্রোডাক্ট সরান">সব সরান</button>` : ''}</div>
-    <div class="max-h-96 overflow-y-auto">${inC.map(p => `<div class="flex items-center gap-2 py-1.5 border-b"><img src="${esc(th(p.images?.[0] || '', 120))}" loading="lazy" decoding="async" class="w-10 h-12 object-cover rounded bg-gray-100 shrink-0" alt=""><div class="flex-1 min-w-0"><p class="text-sm leading-snug">${esc(p.name)}</p>${hideNote(p) ? `<p class="text-xs red font-bold">সাইটে দেখাচ্ছে না: ${hideNote(p)}</p>` : ''}<p class="text-xs text-black/60">${tk(p.offer)} · স্টক ${bn(+p.stock || 0)}</p></div><button class="btn2 shrink-0 text-xs" data-act="pedit" data-id="${p.id}" aria-label="প্রোডাক্ট এডিট করুন">✏️ এডিট</button><button class="btn2 shrink-0 text-xs" data-act="catmove" data-id="${p.id}" data-i="${i}" data-cat="${esc(k)}" aria-label="অন্য ক্যাটাগরিতে সরান">↪</button><button class="btn2 red shrink-0" data-act="catrm" data-id="${p.id}" data-cat="${esc(k)}" aria-label="ক্যাটাগরি থেকে বাদ দিন">✕</button></div>`).join('') || '<p class="text-sm text-black/50 py-2">এই ক্যাটাগরিতে কোনো প্রোডাক্ট নেই (সাইটে আইকন দেখাবে না)</p>'}</div>
-    ${out.length ? `<div class="flex gap-2 mt-3"><select id="cadd-${i}" class="inp"><option value="">প্রোডাক্ট বেছে নিন…</option>${out.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><button class="btn shrink-0" data-act="catadd" data-i="${i}" data-cat="${esc(k)}">+ যোগ</button></div>` : '<p class="text-xs text-black/50 mt-3">সব প্রোডাক্টই এই ক্যাটাগরিতে আছে</p>'}
+    <div class="flex gap-2 mb-2"><select id="cmv-${i}" class="inp"><option value="">ট্রান্সফারের ক্যাটাগরি…</option>${all.filter(x => x !== k).map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select>${inC.length ? `<button class="btn2 shrink-0 text-xs" data-act="catmoveall" data-i="${i}" data-cat="${esc(k)}" aria-label="সব প্রোডাক্ট সরান">সব সরান</button>` : ''}</div>
+    <div class="max-h-96 overflow-y-auto">${shown.map(p => `<div class="flex items-center gap-2 py-1.5 border-b"><img src="${esc(th(p.images?.[0] || '', 120))}" loading="lazy" decoding="async" class="w-10 h-12 object-cover rounded bg-gray-100 shrink-0" alt=""><div class="flex-1 min-w-0"><p class="text-sm leading-snug">${esc(p.name)}</p>${hideNote(p) ? `<p class="text-xs red font-bold">সাইটে দেখাচ্ছে না: ${hideNote(p)}</p>` : ''}<p class="text-xs text-black/60">${tk(p.offer)} · স্টক ${bn(+p.stock || 0)}</p></div><button class="btn2 shrink-0 text-xs" data-act="pedit" data-id="${p.id}" aria-label="প্রোডাক্ট এডিট করুন">✏️ এডিট</button><button class="btn2 shrink-0 text-xs" data-act="catmove" data-id="${p.id}" data-i="${i}" data-cat="${esc(k)}" aria-label="অন্য ক্যাটাগরিতে সরান">↪</button><button class="btn2 red shrink-0" data-act="catrm" data-id="${p.id}" data-cat="${esc(k)}" aria-label="ক্যাটাগরি থেকে বাদ দিন">✕</button></div>`).join('') || '<p class="text-sm text-black/50 py-2">এই ক্যাটাগরিতে কোনো প্রোডাক্ট নেই (সাইটে আইকন দেখাবে না)</p>'}${inC.length > lim ? `<div class="text-center py-2"><button class="btn2 text-xs" data-act="catmore" data-cat="${esc(k)}">আরও দেখান (${bn(inC.length - lim)}টি বাকি)</button></div>` : ''}</div>
+    <div class="mt-3"><input class="inp" data-in="catq" data-cat="${esc(k)}" placeholder="🔍 নাম/ব্র্যান্ড লিখে প্রোডাক্ট খুঁজুন…" value="${esc(catQ[k] || '')}" autocomplete="off"><div id="cres-${esc(k)}" class="mt-2"></div></div>
     ${isCustom ? `<button class="btn2 red w-full mt-3" data-act="catdelete" data-cat="${esc(k)}">এই ক্যাটাগরি মুছুন</button>` : ''}</div>`;
   }).join('')}</div>`;
 }
@@ -515,22 +567,28 @@ const brandCfg = () => {
 };
 const saveBrands = async arr => { try { await setDoc(doc(db, 'settings', 'main'), { brands: arr }, { merge: true }); toast('ব্র্যান্ড আপডেট হয়েছে ✅'); } catch (e) { toast('আপডেট হয়নি: ' + e.code); } };
 const brandOf = p => canonBrand(p.brand) || detectBrand(p.name);
+let brandQ = {}, brandLim = {};
+function brandResults(name) {
+  const q = (brandQ[name] || '').trim().toLowerCase(), box = document.getElementById('bres-' + name); if (!box) return;
+  if (!q) { box.innerHTML = ''; return; }
+  const inSet = new Set((pIdx().byBrand.get(name) || []).map(p => p.id));
+  const m = D.products.filter(p => !inSet.has(p.id) && catMatch(p, q)).slice(0, 12);
+  box.innerHTML = m.length ? `<div class="border rounded-xl overflow-hidden">${m.map(p => `<div class="flex items-center gap-2 p-1.5 border-b last:border-0"><img src="${esc(th(p.images?.[0] || '', 100))}" loading="lazy" decoding="async" class="w-9 h-11 object-cover rounded-lg bg-gray-100 shrink-0" alt=""><p class="flex-1 min-w-0 text-sm leading-snug">${esc(p.name)}</p><button class="btn !py-1 !px-2.5 text-xs shrink-0" data-act="brandadd2" data-id="${p.id}" data-brand="${esc(name)}">+ যোগ</button></div>`).join('')}</div>` : '<p class="text-xs text-black/50 p-2">কিছু পাওয়া যায়নি (বা আগে থেকেই এই ব্র্যান্ডে আছে)</p>';
+}
 function vBrands() {
-  const byName = (x, y) => (x.name || '').localeCompare(y.name || '');
-  const list = brandCfg();
+  const byName = (x, y) => (x.name || '').localeCompare(y.name || ''), idx = pIdx(), list = brandCfg();
   return `<h2 class="font-bold text-lg mb-1">ব্র্যান্ড (ওয়েবসাইটের "Shop By Brands")</h2>
   <p class="text-xs text-black/60 mb-3">প্রতিটি ব্র্যান্ডে কোন কোন প্রোডাক্ট থাকবে তা এখান থেকে যোগ বা বাদ দিন। ব্র্যান্ডের সিরিয়াল বদলানো, লোগো দেওয়া, সাইট থেকে লুকানো এবং নতুন ব্র্যান্ড যোগ করা যাবে। (বাদ দিলে প্রোডাক্ট ডিলিট হয় না।)</p>
   <div class="card p-3 mb-3 flex gap-2"><input id="newBrand" class="inp" maxlength="30" placeholder="নতুন ব্র্যান্ডের নাম (ইংরেজিতে, যেমন: Garnier)"><button class="btn shrink-0" data-act="brandnew">+ নতুন ব্র্যান্ড</button></div>
   <div class="grid md:grid-cols-3 gap-3">${list.map((b, i) => {
-    const inB = D.products.filter(p => brandOf(p) === b.name).sort(byName);
-    const out = D.products.filter(p => brandOf(p) !== b.name).sort(byName);
+    const inB = (idx.byBrand.get(b.name) || []).slice().sort(byName), lim = brandLim[b.name] || 30, shown = inB.slice(0, lim);
     const custom = !BRANDS.some(([n]) => n === b.name);
     return `<div class="card p-3"><div class="flex justify-between items-center mb-2 gap-2"><h3 class="font-bold break-words min-w-0">${esc(b.name)}${b.hidden ? ' <span class="text-xs red">(লুকানো)</span>' : ''}</h3><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-black/10 shrink-0">${bn(inB.length)}টি</span></div>
     <div class="flex items-center gap-2 mb-2">${b.logo ? `<img src="${esc(th(b.logo, 200))}" loading="lazy" class="h-10 max-w-[80px] object-contain rounded bg-gray-50" alt="">` : '<span class="text-xs text-black/50">লোগো নেই / বিল্ট-ইন</span>'}
       <label class="btn2 !py-1 !px-2 text-xs cursor-pointer">লোগো<input type="file" accept="image/*" class="hidden" data-in="brandlogo" data-brand="${esc(b.name)}"></label>${b.logo ? `<button class="btn2 red !py-1 !px-2 text-xs" data-act="brandlogorm" data-brand="${esc(b.name)}">লোগো সরান</button>` : ''}</div>
     <div class="flex gap-1.5 mb-2"><button class="btn2 !py-1 !px-2 text-xs" data-act="brandup" data-brand="${esc(b.name)}">↑</button><button class="btn2 !py-1 !px-2 text-xs" data-act="branddown" data-brand="${esc(b.name)}">↓</button><button class="btn2 !py-1 !px-2 text-xs" data-act="brandhide" data-brand="${esc(b.name)}">${b.hidden ? 'সাইটে দেখান' : 'সাইটে লুকান'}</button></div>
-    <div class="max-h-72 overflow-y-auto">${inB.map(p => `<div class="flex items-center gap-2 py-1.5 border-b"><img src="${esc(th(p.images?.[0] || '', 120))}" loading="lazy" decoding="async" class="w-10 h-12 object-cover rounded bg-gray-100 shrink-0" alt=""><p class="flex-1 min-w-0 text-sm leading-snug">${esc(p.name)}</p><button class="btn2 red shrink-0" data-act="brandrm" data-id="${p.id}">বাদ</button></div>`).join('') || '<p class="text-xs text-black/50">কোনো প্রোডাক্ট নেই</p>'}</div>
-    ${out.length ? `<div class="flex gap-2 mt-3"><select id="badd-${i}" class="inp"><option value="">প্রোডাক্ট বেছে নিন…</option>${out.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><button class="btn shrink-0" data-act="brandadd" data-i="${i}" data-brand="${esc(b.name)}">+ যোগ</button></div>` : ''}
+    <div class="max-h-72 overflow-y-auto">${shown.map(p => `<div class="flex items-center gap-2 py-1.5 border-b"><img src="${esc(th(p.images?.[0] || '', 120))}" loading="lazy" decoding="async" class="w-10 h-12 object-cover rounded bg-gray-100 shrink-0" alt=""><p class="flex-1 min-w-0 text-sm leading-snug">${esc(p.name)}</p><button class="btn2 red shrink-0" data-act="brandrm" data-id="${p.id}">বাদ</button></div>`).join('') || '<p class="text-xs text-black/50">কোনো প্রোডাক্ট নেই</p>'}${inB.length > lim ? `<div class="text-center py-2"><button class="btn2 text-xs" data-act="brandmore" data-brand="${esc(b.name)}">আরও দেখান (${bn(inB.length - lim)}টি বাকি)</button></div>` : ''}</div>
+    <div class="mt-3"><input class="inp" data-in="brandq" data-brand="${esc(b.name)}" placeholder="🔍 নাম/ব্র্যান্ড লিখে প্রোডাক্ট খুঁজুন…" value="${esc(brandQ[b.name] || '')}" autocomplete="off"><div id="bres-${esc(b.name)}" class="mt-2"></div></div>
     ${custom && !inB.length ? `<button class="btn2 red w-full mt-3" data-act="branddel" data-brand="${esc(b.name)}">এই ব্র্যান্ড মুছুন</button>` : ''}</div>`;
   }).join('')}</div>`;
 }
@@ -591,7 +649,7 @@ function vProducts(onlyList) {
     <div class="flex gap-2 mt-2"><button class="btn2 flex-1" data-act="pedit" data-id="${p.id}">এডিট</button>${p.edited ? `<button class="btn2" data-act="punmark" data-id="${p.id}" aria-label="এডিটেড চিহ্ন সরান" title="এডিটেড চিহ্ন সরান">↩</button>` : ''}<button class="btn2" data-act="rvnewp" data-id="${p.id}" aria-label="এই প্রোডাক্টে রিভিউ যোগ করুন">⭐ ${bn(rvCount[p.id] || 0)}</button><button class="btn2" data-act="plink" data-id="${p.id}" aria-label="প্রোডাক্টের লিংক কপি">🔗</button><button class="btn2 red" data-act="pdel" data-id="${p.id}">✕</button></div></div></div>`).join('') + (list.length > shown.length ? `<div class="col-span-full text-center py-3"><button class="btn2" data-act="pmore">আরও দেখান (${bn(list.length - shown.length)}টি বাকি)</button></div>` : '');
   if (onlyList) return cards;
   const pc = k => D.products.filter(PF[k]).length, unmarked = D.products.filter(p => isLG(p) && p.source !== 'ladyglamour').length;
-  return `<div class="flex gap-2 mb-3"><input class="inp" placeholder="প্রোডাক্ট খুঁজুন…" value="${esc(pSearch)}" data-in="psearch"><button class="btn shrink-0" data-act="pnew">+ নতুন</button></div>
+  return `<div class="flex flex-wrap gap-2 mb-3"><input class="inp !w-auto flex-1 min-w-[9rem]" placeholder="প্রোডাক্ট খুঁজুন…" value="${esc(pSearch)}" data-in="psearch"><button class="btn shrink-0" data-act="pnew">+ নতুন</button><button class="btn2 shrink-0" data-act="bulknew">🖼️ একসাথে অনেক</button></div>
   <div class="flex gap-2 overflow-x-auto mb-2 text-sm">${PFN.map(([k, n]) => `<button data-act="pfilter" data-v="${k}" class="tab shrink-0 px-3 py-1.5 rounded-full border bg-white ${pFilter === k ? 'on' : ''}">${n} (${bn(pc(k))})</button>`).join('')}</div>
   <p class="text-xs text-black/60 mb-3">এডিট করলে প্রোডাক্টে ✏️ চিহ্ন বসে। এডিটের সময় নতুন ছবি দিলে প্রোডাক্টটি তালিকার একদম শেষে চলে যায় (এই তালিকায়; ওয়েবসাইটের ক্রম বদলায় না), ফলে উপরে শুধু বাকি কাজগুলো থাকে।${unmarked ? ` <button class="underline font-semibold" data-act="lgmark">🏷 ${bn(unmarked)}টি Ladyglamour প্রোডাক্টে স্থায়ী চিহ্ন বসান</button> (ছবি নিজের Cloudinary-তে আনার পরেও আলাদা থাকবে)` : ''}</p>
   <div class="card p-4 mb-3 text-sm"><p class="font-semibold">📒 Meta (Facebook) ক্যাটালগ CSV</p>
@@ -691,6 +749,49 @@ function productForm(p) {
   drawImgs();
 }
 function drawImgs() { $('#fImgs').innerHTML = form.images.map((s, i) => `<div class="relative"><img src="${s}" class="w-20 h-24 object-cover rounded-lg border"><button data-act="rmimg" data-i="${i}" class="absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-5 h-5 text-xs">✕</button>${i ? `<button data-act="mainimg" data-i="${i}" class="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px]">মূল করুন</button>` : ''}</div>`).join(''); }
+/* ---------- একসাথে অনেক প্রোডাক্ট: অনেক ছবি একসাথে আপলোড → সিরিয়াল তালিকা → তীরে চাপলে তথ্যের ঘর ---------- */
+let bulk = null;
+const bulkNew = () => ({ img: '', name: '', brand: '', bauto: false, cat: '', shades: '', variants: '', desc: '', regular: '', offer: '', stock: 50, active: true, open: false, uploading: false, saved: false });
+const bulkCats = () => [...new Set([...allCats(), ...D.products.map(x => x.cat).filter(Boolean)])];
+function bulkForm() {
+  if (!bulk) bulk = { items: [] };
+  openModal(`<div class="flex items-center gap-2 mb-1"><h2 class="font-bold text-lg mr-auto">🖼️ একসাথে অনেক প্রোডাক্ট</h2><button class="btn2 !py-1 !px-3" data-act="close">✕</button></div>
+  <p class="text-xs text-black/60 mb-3">একসাথে অনেক ছবি বাছুন। ছবিগুলো সিরিয়াল অনুযায়ী নিচে আসবে। প্রতিটা ছবির পাশের <b>→</b> তীরে চাপ দিলে সেই ছবির প্রোডাক্টের নাম, ব্র্যান্ড, ক্যাটাগরি, শেড, ভ্যারিয়েন্ট, ক্যাপশন ও দাম বসানোর ঘর খুলবে। সব শেষে "সব সেভ করুন" চাপুন।</p>
+  <div class="flex flex-wrap gap-2 mb-3"><label class="btn cursor-pointer">📷 ছবি বাছুন (একসাথে অনেক)<input type="file" accept="image/*" multiple class="hidden" data-in="bulkimgs"></label><span id="bulkStat" class="text-xs text-black/60 self-center"></span></div>
+  <div id="bulkList" class="bulk-list space-y-2"></div>
+  <div class="flex flex-wrap gap-2 mt-4"><button class="btn flex-1" data-act="bulksave">সব সেভ করুন</button><button class="btn2" data-act="close">বাতিল</button></div>
+  <datalist id="cats">${bulkCats().map(c => `<option value="${esc(c)}">`).join('')}</datalist><datalist id="brands">${BRANDS.map(([n]) => `<option value="${n}">`).join('')}</datalist>`);
+  drawBulk();
+}
+function drawBulk() {
+  const box = $('#bulkList'); if (!box || !bulk) return;
+  const st = $('#bulkStat'); if (st) st.textContent = bulk.items.length ? bn(bulk.items.length) + 'টি ছবি · ' + bn(bulk.items.filter(x => x.saved).length) + 'টি সেভ হয়েছে' : 'এখনো কোনো ছবি নেই';
+  if (!bulk.items.length) { box.innerHTML = '<p class="text-sm text-black/50 text-center py-6">উপরের বাটনে চাপ দিয়ে ছবি বাছুন</p>'; return; }
+  const dl = (it, i) => it.open ? `<div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t">
+      <label class="col-span-2 text-xs font-semibold">প্রোডাক্টের নাম<input class="inp mt-1" data-in="bulkf" data-i="${i}" data-k="name" value="${esc(it.name)}" placeholder="ব্র্যান্ডের নাম সহ লিখুন (ব্র্যান্ড নিজে থেকে বসবে)"></label>
+      <label class="text-xs font-semibold">ব্র্যান্ড<input class="inp mt-1" data-in="bulkf" data-i="${i}" data-k="brand" list="brands" value="${esc(it.brand)}" placeholder="ঐচ্ছিক"></label>
+      <label class="text-xs font-semibold">ক্যাটাগরি<input class="inp mt-1" data-in="bulkf" data-i="${i}" data-k="cat" list="cats" value="${esc(it.cat)}" placeholder="যেমন: Face"></label>
+      <label class="text-xs font-semibold">আসল দাম (৳)<input type="number" class="inp mt-1" data-in="bulkf" data-i="${i}" data-k="regular" value="${esc(it.regular)}"></label>
+      <label class="text-xs font-semibold">অফার দাম (৳)<input type="number" class="inp mt-1" data-in="bulkf" data-i="${i}" data-k="offer" value="${esc(it.offer)}"></label>
+      <label class="text-xs font-semibold">স্টক<input type="number" class="inp mt-1" data-in="bulkf" data-i="${i}" data-k="stock" value="${esc(it.stock)}"></label>
+      <label class="text-xs font-semibold flex items-end gap-2 pb-2"><input type="checkbox" data-in="bulkf" data-i="${i}" data-k="active" ${it.active ? 'checked' : ''}> সাইটে দেখান</label>
+      <label class="col-span-2 text-xs font-semibold">শেড <span class="font-normal text-black/50">(প্রতি লাইনে একটি: নাম | রঙের কোড)</span><textarea rows="2" class="inp mt-1" data-in="bulkf" data-i="${i}" data-k="shades" placeholder="01 Ivory | #F3D9C4&#10;02 Beige">${esc(it.shades)}</textarea></label>
+      <label class="col-span-2 text-xs font-semibold">ভ্যারিয়েন্ট <span class="font-normal text-black/50">(প্রতি লাইনে একটি: নাম | দাম | আগের দাম)</span><textarea rows="2" class="inp mt-1" data-in="bulkf" data-i="${i}" data-k="variants" placeholder="100 ml | 450 | 550&#10;150 ml | 650 | 750">${esc(it.variants)}</textarea></label>
+      <label class="col-span-2 text-xs font-semibold">ক্যাপশন <span class="font-normal text-black/50">(প্রতি লাইনে একটি পয়েন্ট)</span><textarea rows="3" class="inp mt-1" data-in="bulkf" data-i="${i}" data-k="desc" placeholder="ছোট বিবরণ লিখুন">${esc(it.desc)}</textarea></label>
+    </div>` : '';
+  box.innerHTML = bulk.items.map((it, i) => {
+    const thumb = it.img ? `<img src="${esc(it.uploading ? it.img : th(it.img, 160))}" class="thumb" alt="" loading="lazy" decoding="async">` : '<div class="thumb grid place-items-center text-[10px] text-black/40 text-center px-1">আপলোড হচ্ছে…</div>';
+    const title = it.uploading ? 'আপলোড হচ্ছে…' : (it.name.trim() || 'নাম দেওয়া হয়নি — তীরে চাপুন');
+    return `<div class="bulk-item ${it.open ? 'open' : ''}" data-bi="${i}">
+      <div class="flex items-center gap-2">
+        <span class="w-5 text-center text-xs font-bold text-black/45 shrink-0">${bn(i + 1)}</span>${thumb}
+        <div class="flex-1 min-w-0"><p class="text-sm font-semibold leading-snug break-words">${esc(title)}</p><p class="text-[11px] text-black/55">${it.saved ? '✅ সেভ হয়েছে' : it.uploading ? 'অপেক্ষা করুন…' : (+it.offer ? tk(it.offer) : 'দাম দেওয়া হয়নি')}</p></div>
+        <button class="bulk-arrow" data-act="bulktog" data-i="${i}" aria-label="তথ্য খুলুন" title="তথ্য খুলুন">→</button>
+        <button class="btn2 red !py-1 !px-2 text-xs shrink-0" data-act="bulkrm" data-i="${i}" aria-label="ছবি বাদ দিন">✕</button>
+      </div>${it.saved ? '' : dl(it, i)}</div>`;
+  }).join('');
+}
+
 function promoForm(p) {
   openModal(`<h2 class="font-bold text-lg mb-3">${p ? 'প্রমো এডিট' : 'নতুন প্রমো কোড'}</h2><div class="grid grid-cols-2 gap-3 text-sm font-semibold">
     <label>কোড<input id="prCode" class="inp mt-1 font-normal uppercase" value="${esc(p?.id)}" ${p ? 'readonly' : ''}></label>
@@ -1707,7 +1808,46 @@ const A = {
   close: closeModal,
   logout: () => signOut(auth),
   sound: () => { soundOn = !soundOn; $('#soundBtn').textContent = soundOn ? '🔔 সাউন্ড চালু' : '🔔 সাউন্ড বন্ধ'; if (soundOn) beep(); },
-  pnew: () => productForm(),
+  bulknew: () => { bulk = { items: [] }; bulkForm(); },
+  bulktog: b => { const it = bulk && bulk.items[+b.dataset.i]; if (!it) return; it.open = !it.open; drawBulk(); },
+  bulkrm: b => { if (!bulk) return; bulk.items.splice(+b.dataset.i, 1); drawBulk(); },
+  bulksave: async b => {
+    if (!bulk || !bulk.items.length) return toast('আগে ছবি বাছুন');
+    const todo = bulk.items.filter(x => !x.saved);
+    if (todo.some(x => x.uploading)) return toast('আপলোড শেষ হওয়া পর্যন্ত অপেক্ষা করুন');
+    for (const it of todo) {
+      if (!it.img) continue;
+      if (!it.name.trim() || !(+it.offer)) {
+        it.open = true; drawBulk();
+        const no = bulk.items.indexOf(it) + 1, row = document.querySelector('[data-bi="' + (no - 1) + '"]');
+        if (row) row.scrollIntoView({ block: 'center' });
+        return toast('ছবি ' + bn(no) + ' এর নাম ও অফার দাম দিন');
+      }
+    }
+    b.disabled = true; let done = 0;
+    try {
+      for (const it of todo) {
+        if (!it.img) continue;
+        toast('সেভ হচ্ছে… (' + bn(done + 1) + '/' + bn(todo.length) + ')', 4000);
+        const cat = it.cat.trim();
+        const variants = cleanVariants(it.variants.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [n, o, r, im] = l.split('|').map(x => x.trim()); return { name: n, offer: o, regular: r, img: im }; }));
+        const d = { name: it.name.trim(), brand: canonBrand(it.brand) || detectBrand(it.name), cat, ...secFields([]), featCats: cat ? [cat] : [], regular: +it.regular, offer: +it.offer, stock: +it.stock || 0, desc: it.desc.trim(), active: it.active !== false, images: [it.img],
+          shades: cleanShades(it.shades.split('\n').map(l => l.trim()).filter(Boolean)), variants };
+        if (variants.length) { const m = variants.reduce((a, c) => c.offer < a.offer ? c : a); d.offer = m.offer; d.regular = m.regular; }
+        if (!d.regular) d.regular = d.offer;
+        await addDoc(collection(db, 'products'), { ...clean(d), createdAt: serverTimestamp() });
+        it.saved = true; it.open = false; done++; drawBulk();
+      }
+      const left = bulk.items.filter(x => !x.saved).length;
+      toast('✅ ' + bn(done) + 'টি প্রোডাক্ট সেভ হয়েছে' + (left ? ' · ' + bn(left) + 'টি বাকি' : ''), 4000);
+      if (!left) { closeModal(); bulk = null; }
+    } catch (e) { console.error(e); toast(bn(done) + 'টি সেভ হয়েছে, বাকিগুলো হয়নি: ' + (e.code || e.message || e)); }
+    finally { b.disabled = false; if (bulk) drawBulk(); }
+  },
+  catadd2: b => { const k = b.dataset.cat, p = D.products.find(x => x.id === b.dataset.id); catQ[k] = ''; if (p) setCats(p, [...catsOf(p).filter(x => x !== k), k]); },
+  catmore: b => { const k = b.dataset.cat, at = document.querySelector('[data-in=catq][data-cat="' + CSS.escape(k) + '"]'); catLim[k] = (catLim[k] || 30) + 60; if (at) catQ[k] = at.value; render(); const n = document.querySelector('[data-in=catq][data-cat="' + CSS.escape(k) + '"]'); if (n) n.focus(); },
+  brandadd2: b => { const k = b.dataset.brand, p = D.products.find(x => x.id === b.dataset.id); brandQ[k] = ''; if (p) setBrand(p, k); },
+  brandmore: b => { const k = b.dataset.brand, sel = '[data-in=brandq][data-brand="' + CSS.escape(k) + '"]', at = document.querySelector(sel); brandLim[k] = (brandLim[k] || 30) + 60; if (at) brandQ[k] = at.value; render(); const n = document.querySelector(sel); if (n) n.focus(); },
   pedit: b => productForm(D.products.find(p => p.id === b.dataset.id)),
   pdel: async b => { if (confirm('এই প্রোডাক্ট ডিলিট করবেন?')) { await deleteDoc(doc(db, 'products', b.dataset.id)); toast('ডিলিট হয়েছে'); } },
   secadd: b => { const k = b.dataset.sec, id = $('#add-' + k)?.value; if (!id) return toast('আগে প্রোডাক্ট বেছে নিন'); const p = D.products.find(x => x.id === id); if (p) setSections(p, [...secOf(p).filter(x => x !== k), k]); },
@@ -2010,6 +2150,41 @@ document.addEventListener('change', async e => {
   if (k === 'impmode') { impMode = t.value; render(); }
   if (k === 'impupd') impUpdate = t.checked;
 });
+
+/* ---------- নতুন সার্চ ও একসাথে অনেক প্রোডাক্টের ইনপুট/ছবি হ্যান্ডলার ---------- */
+document.addEventListener('input', e => {
+  const t = e.target, k = t.dataset.in;
+  if (k === 'catq') { const c = t.dataset.cat; catQ[c] = t.value; deb('cq' + c, () => catResults(c), 160); }
+  if (k === 'brandq') { const b = t.dataset.brand; brandQ[b] = t.value; deb('bq' + b, () => brandResults(b), 160); }
+  if (k === 'bulkf' && bulk) {
+    const it = bulk.items[+t.dataset.i]; if (!it) return;
+    const f = t.dataset.k; it[f] = t.type === 'checkbox' ? t.checked : t.value;
+    if (f === 'name' && (!String(it.brand || '').trim() || it.bauto)) {
+      it.brand = detectBrand(t.value); it.bauto = !!it.brand;
+      const bi = t.closest('.bulk-item')?.querySelector('[data-k="brand"]'); if (bi) bi.value = it.brand;
+    }
+    if (f === 'brand') it.bauto = false;
+  }
+});
+document.addEventListener('change', async e => {
+  const t = e.target; if (t.dataset.in !== 'bulkimgs') return;
+  const files = [...t.files]; t.value = ''; if (!files.length) return;
+  if (!bulk) bulk = { items: [] };
+  const mine = files.map(f => { const it = bulkNew(); it.uploading = true; try { it.img = URL.createObjectURL(f); } catch (x) {} bulk.items.push(it); return it; });
+  drawBulk();
+  let ok = 0, fail = '';
+  for (let i = 0; i < files.length; i++) {
+    const it = mine[i]; toast('ছবি আপলোড হচ্ছে… (' + bn(i + 1) + '/' + bn(files.length) + ')', 4000);
+    try {
+      const url = await uploadImg(files[i]);
+      try { if (it.img && it.img.startsWith('blob:')) URL.revokeObjectURL(it.img); } catch (x) {}
+      it.img = url; it.uploading = false; ok++;
+    } catch (er) { fail = er.message || String(er); it.uploading = false; it.img = ''; }
+    drawBulk();
+  }
+  toast(fail ? bn(ok) + 'টি হয়েছে, বাকিগুলো হয়নি: ' + fail : bn(ok) + 'টি ছবি আপলোড হয়েছে ✅ এখন তীরে চাপুন', 5000);
+});
 </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"edd0c47c6a254954a191049eb4eb9b16","r":1,"spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
